@@ -9,21 +9,23 @@ equivalent capabilities.
 
 ## Current status
 
-This folder currently contains an early API design specification. It is not a
-working Minecraft runtime API yet.
+This folder contains early API design specifications. It is not a working
+Minecraft runtime API yet.
 
 ## Design principles
 
 - Prefer Bedrock Add-on-style data definitions for common content.
 - Expose Java-level capabilities through shared API interfaces when they can be
   represented consistently.
+- Support both creating custom dimensions and modifying supported properties
+  of existing dimensions.
 - Keep edition-specific implementation details inside CJLoader or CBLoader.
 - Declare capabilities so loaders can report unsupported features clearly.
 - Never silently pretend an unsupported feature works.
 
 ## Specifications
 
-- [Custom dimensions](spec/custom-dimensions.md)
+- [Dimensions: creation and editing](spec/custom-dimensions.md)
 
 ## Package convention
 
