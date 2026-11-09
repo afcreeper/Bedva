@@ -56,33 +56,48 @@ class CBLoaderBridge(godot: Godot) : GodotPlugin(godot) {
     }
 
     /**
-     * Opens a Bedrock .mcpack/.mcaddon archive with Minecraft using a
-     * temporary content URI. The file must already be inside this app's
-     * private files/cache directory.
+     * Copies a user-selected Bedrock pack into private cache and opens it with
+     * Minecraft through a read-only content URI. No package code is executed
+     * by CBLoader.
      */
     @UsedByGodot
     fun openBedrockPack(absolutePath: String): Boolean {
         val currentActivity = godot.getActivity() ?: return false
-        val pack = File(absolutePath)
-        val extension = pack.extension.lowercase()
+        val source = File(absolutePath)
+        val extension = source.extension.lowercase()
 
-        if (!pack.isFile || !pack.canRead() ||
+        if (!source.isFile || !source.canRead() ||
             (extension != "mcpack" && extension != "mcaddon")) {
             return false
         }
-
-        val privateFiles = currentActivity.filesDir.canonicalFile
-        val privateCache = currentActivity.cacheDir.canonicalFile
-        val canonicalPack = pack.canonicalFile
-        val isInAppStorage = canonicalPack.path.startsWith(privateFiles.path + File.separator) ||
-            canonicalPack.path.startsWith(privateCache.path + File.separator)
-        if (!isInAppStorage) return false
+        if (source.length() <= 0L || source.length() > MAX_PACK_BYTES) return false
 
         return try {
+            val importDirectory = File(currentActivity.cacheDir, "bedrock-imports")
+            if (!importDirectory.exists() && !importDirectory.mkdirs()) return false
+            val safeName = source.name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            val cachedPack = File(importDirectory, "${System.currentTimeMillis()}-$safeName")
+            source.inputStream().use { input ->
+                cachedPack.outputStream().use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        if (total > MAX_PACK_BYTES) {
+                            cachedPack.delete()
+                            return false
+                        }
+                        output.write(buffer, 0, count)
+                    }
+                }
+            }
+
             val uri = FileProvider.getUriForFile(
                 currentActivity,
                 "${currentActivity.packageName}.cbloader.fileprovider",
-                canonicalPack
+                cachedPack
             )
             val intent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/zip")
@@ -93,7 +108,7 @@ class CBLoaderBridge(godot: Godot) : GodotPlugin(godot) {
                 try {
                     currentActivity.startActivity(intent)
                 } catch (_: ActivityNotFoundException) {
-                    // Minecraft may not have a handler for this pack on this build.
+                    cachedPack.delete()
                 }
             }
             true
@@ -104,5 +119,6 @@ class CBLoaderBridge(godot: Godot) : GodotPlugin(godot) {
 
     companion object {
         private const val MINECRAFT_PACKAGE = "com.mojang.minecraftpe"
+        private const val MAX_PACK_BYTES = 256L * 1024L * 1024L
     }
 }
