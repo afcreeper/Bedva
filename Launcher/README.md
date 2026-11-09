@@ -2,6 +2,10 @@
 
 The Android-facing Godot application for CBLoader.
 
+## Feature reference
+
+See the repository's [FEATURES.md](../FEATURES.md) for the implemented feature list, manifest reference, and current limitations.
+
 ## Current prototype
 
 - Home, Mods, Profiles, Settings, and Logs screens.
