@@ -48,3 +48,42 @@ func _build_world() -> void:
 	env.ambient_light_energy = 0.65
 	environment.environment = env
 	add_child(environment)
+	_build_hud()
+
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "HUD"
+	add_child(layer)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(root)
+
+	var title := Label.new()
+	title.text = "NXCraft • Prototype"
+	title.position = Vector2(18, 16)
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", Color.WHITE)
+	root.add_child(title)
+
+	var controls := Label.new()
+	controls.text = "WASD: Move   Space: Jump   Mouse: Look"
+	controls.position = Vector2(18, 48)
+	controls.add_theme_color_override("font_color", Color.WHITE)
+	root.add_child(controls)
+
+	var back := Button.new()
+	back.text = "Back to CBLoader"
+	back.anchor_left = 1.0
+	back.anchor_right = 1.0
+	back.offset_left = -178
+	back.offset_top = 16
+	back.offset_right = -18
+	back.offset_bottom = 58
+	back.mouse_filter = Control.MOUSE_FILTER_STOP
+	back.pressed.connect(_return_to_launcher)
+	root.add_child(back)
+
+func _return_to_launcher() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	RuntimeManager.stop_runtime()
