@@ -36,6 +36,8 @@ func import_mod(path: String, allow_downgrade: bool = false) -> Dictionary:
 	if FileAccess.file_exists(destination):
 		var existing := _read_manifest(destination)
 		if existing.ok:
+			if str(existing.manifest.get("uuid", "")).to_lower() != str(manifest.uuid).to_lower():
+				return _fail("MOD_UUID_CHANGED", "This mod ID is already installed with a different UUID. Keep the original UUID when updating a mod.", path, {"installed_uuid": str(existing.manifest.get("uuid", "")), "requested_uuid": str(manifest.uuid)})
 			previous_version = str(existing.manifest.version)
 			var comparison := _compare_versions(str(manifest.version), previous_version)
 			if comparison < 0 and not allow_downgrade:
