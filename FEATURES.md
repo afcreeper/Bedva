@@ -84,6 +84,60 @@ Example:
 - Public shared-storage access would require a user-granted Android Storage Access Framework integration.
 - No Godot parse test, Android build test, or on-device test has been completed for these changes.
 
+### Custom dimensions — planned CM capability
+
+Custom dimensions are a planned runtime feature. The current CBLoader launcher does **not** create, register, or load dimensions in Minecraft.
+
+The intended cross-edition design is declarative: a `.cm` package describes its dimensions once, while each edition's runtime adapter translates the supported parts to that edition's native dimension system. The `.cm` archive remains unchanged; CBLoader must not silently convert it into a Bedrock add-on.
+
+Proposed package layout:
+
+```text
+example.cm
+├── manifest.json
+└── dimensions/
+    └── crystal_realm.json
+```
+
+Proposed manifest entry:
+
+```json
+{
+  "dimensions": [
+    "dimensions/crystal_realm.json"
+  ]
+}
+```
+
+Proposed dimension definition:
+
+```json
+{
+  "id": "example:crystal_realm",
+  "name": "Crystal Realm",
+  "environment": "custom",
+  "world": {
+    "min_y": -64,
+    "height": 384
+  },
+  "generator": {
+    "type": "noise",
+    "settings": "example:crystal_realm"
+  }
+}
+```
+
+This is a **design proposal**, not a finalized or currently accepted manifest schema. Before implementation, the CM API must define the portable dimension contract and capability checks. CJLoader and CBLoader must each report which properties they can support natively; unsupported properties must produce a clear compatibility error rather than being silently ignored. Dimension IDs must be namespaced and unique, and packages must be checked for duplicate IDs and invalid definitions.
+
+Runtime work still required:
+- Validate dimension definition files during `.cm` import.
+- Define CM API operations for registering and querying dimensions.
+- Implement edition-specific adapters and map only genuinely equivalent features.
+- Handle world-save compatibility and missing/disabled dimension packages safely.
+- Test creation, loading, travel, and reopening worlds on each supported Minecraft edition.
+
+**Status:** planned; no custom dimension is currently registered or playable through CBLoader.
+
 ## Planned / not yet implemented
 
 The following are not claimed as working features until implemented and tested:
