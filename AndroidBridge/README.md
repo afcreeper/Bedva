@@ -1,33 +1,50 @@
 # AndroidBridge
 
-AndroidBridge is the Kotlin layer that will connect the Godot launcher to Android platform services.
+Android platform bridge for the CBLoader Godot launcher.
 
-## First milestone
+## Implemented bridge operations
 
-This scaffold defines a small Godot Android plugin with read-only status methods. It does not load mods into Minecraft, execute package contents, or bypass Android's app sandbox.
+- Read-only bridge/platform status.
+- Detect whether the standard Minecraft Bedrock Android package (`com.mojang.minecraftpe`) is installed.
+- Launch the installed Minecraft Bedrock app through Android's package launch intent.
+- Hand a user-selected `.mcpack` or `.mcaddon` archive to Minecraft using a read-only AndroidX FileProvider content URI.
+- Pack handoff copies the selected archive into CBLoader's private cache first and rejects files larger than 256 MiB.
 
-## Contents
+This is an approved app-to-app handoff. It does **not** inject into Minecraft, patch its memory, load native code into its process, or bypass Android/Minecraft security.
 
-- `build.gradle.kts` — Android library build configuration.
-- `src/main/AndroidManifest.xml` — minimal library manifest.
-- `src/main/java/com/afcreeper/cbloader/bridge/CBLoaderBridge.kt` — Godot plugin singleton.
+## Build
 
-## Version alignment
+The bridge is an Android library module. From this directory, build it with the Android SDK and a compatible JDK:
 
-Build this plugin against the exact Godot Android library version used by the launcher export. Set the `godotVersion` Gradle property to that version when building. The version shown in the sample build file is a placeholder and must be aligned with the installed Godot 4.7 export templates / Android plugin API before compiling.
-
-## Godot integration
-
-After building the Android library and packaging it as an Android plugin, enable the plugin in the Godot Android export preset. In GDScript, check for the singleton before calling it:
-
-```gdscript
-if Engine.has_singleton("CBLoaderBridge"):
-    var bridge = Engine.get_singleton("CBLoaderBridge")
-    print(bridge.get_bridge_version())
+```sh
+./gradlew :bridge:assembleRelease
 ```
 
-The plugin is not wired into the launcher export yet. Android plugin packaging and device testing are still required.
+Align the `godotVersion` Gradle property with the Godot Android library used by the launcher export. The default value is only a placeholder.
 
-## Planned next step
+Copy the resulting `bridge/build/outputs/aar/bridge-release.aar` to:
 
-Add a user-consented Storage Access Framework document picker so users can select a `.cbmod` file. The picker should return a content URI and the launcher should copy the selected package into its own app storage after validating it.
+```
+../Launcher/android/plugins/CBLoaderBridge.aar
+```
+
+The matching `CBLoaderBridge.gdap` descriptor is already in that folder. Enable **CBLoaderBridge** in the Godot Android export preset and build the APK/AAB.
+
+## Godot calls
+
+The launcher checks for the `CBLoaderBridge` singleton before calling it:
+
+- `is_minecraft_installed()`
+- `launch_minecraft()`
+- `open_bedrock_pack(absolute_path)`
+
+The pack path must be readable by the app. Android's system document picker (Storage Access Framework) is still a follow-up task for selecting files from Downloads and other shared locations; the current Godot FileDialog is a prototype and may not browse shared Android storage on all devices.
+
+## Current limitations
+
+- Only the standard Bedrock Android package ID is detected.
+- Minecraft must already be installed.
+- Pack import depends on the installed Minecraft version registering the Android open-file intent for Bedrock packs.
+- The bridge hands off existing Bedrock add-on archives; it does not convert `.cm` packages into Bedrock packs.
+- No Bedrock runtime hooks, live mod activation, or CM capability adapters are implemented yet.
+- The plugin has not been compiled or device-tested in this repository workflow.
