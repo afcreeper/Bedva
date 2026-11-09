@@ -161,7 +161,7 @@ func _add_mod_card(mod: Dictionary) -> void:
 	card.add_child(description)
 
 	var toggle := CheckButton.new()
-	toggle.text = "Enabled"
+	toggle.text = "Enabled (saved state only)"
 	toggle.button_pressed = bool(mod.get("enabled", false))
 	var mod_id := str(mod.get("id", ""))
 	toggle.toggled.connect(func(is_enabled: bool) -> void:
