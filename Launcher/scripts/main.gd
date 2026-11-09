@@ -5,6 +5,7 @@ var page_title: Label
 var page_description: Label
 var page_content: VBoxContainer
 var profile_input: LineEdit
+var runtime_status_label: Label
 
 func _ready() -> void:
 	_build_interface()
@@ -71,6 +72,7 @@ func _show_page(name: String) -> void:
 	match name:
 		"Home":
 			page_description.text = "CBLoader keeps its launcher files and CM mods in its own games/CB data layout."
+			_show_runtime_controls()
 			_add_info("CBLoader files", "games/CB/ contains app-owned config, cache, logs, and runtime-data folders.")
 			_add_info("Creeper Mods", "games/CB/.CM/mods/ stores original .cm packages unchanged. No conversion to Bedrock add-on formats.")
 			_add_info("Storage note", "This prototype path is inside CBLoader's app-private storage, not the shared Minecraft games directory.")
@@ -94,6 +96,24 @@ func _show_page(name: String) -> void:
 				line.text = entry
 				line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				page_content.add_child(line)
+
+func _show_runtime_controls() -> void:
+	var status: Dictionary = RuntimeManager.get_status()
+	runtime_status_label = Label.new()
+	runtime_status_label.text = "Bedrock runtime: %s — %s" % [str(status.get("state", "unknown")), str(status.get("message", ""))]
+	runtime_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page_content.add_child(runtime_status_label)
+	var launch_button := Button.new()
+	launch_button.text = "Launch Bedrock"
+	launch_button.disabled = not bool(status.get("available", false))
+	launch_button.pressed.connect(_launch_bedrock)
+	page_content.add_child(launch_button)
+
+func _launch_bedrock() -> void:
+	var result: Dictionary = RuntimeManager.launch_active_profile()
+	var message := "Bedrock launch requested." if result.get("ok", false) else "Cannot launch Bedrock: %s" % str(result.get("error", "Unknown runtime error."))
+	_show_page("Home")
+	page_description.text = message
 
 func _show_profiles() -> void:
 	page_description.text = "Create and switch between CBLoader settings profiles. Installed .cm files remain in the shared CM mods folder."
