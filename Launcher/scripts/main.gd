@@ -1,242 +1,171 @@
 extends Control
 
-const PAGE_NAMES := ["Home", "Mods", "Settings", "Logs"]
-
+const PAGE_NAMES := ["Home", "Mods", "Profiles", "Settings", "Logs"]
 var page_title: Label
 var page_description: Label
 var page_content: VBoxContainer
-var package_picker: FileDialog
-var bedrock_pack_picker: FileDialog
-
+var profile_input: LineEdit
 
 func _ready() -> void:
 	_build_interface()
 	_show_page("Home")
 
-
 func _build_interface() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
 	var background := ColorRect.new()
 	background.color = Color("#10141d")
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
-
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 28)
-	margin.add_theme_constant_override("margin_top", 32)
-	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_bottom", 28)
+	for pair in [["margin_left", 28], ["margin_top", 32], ["margin_right", 28], ["margin_bottom", 28]]:
+		margin.add_theme_constant_override(pair[0], pair[1])
 	add_child(margin)
-
 	var layout := VBoxContainer.new()
 	layout.add_theme_constant_override("separation", 16)
 	margin.add_child(layout)
-
 	var heading := Label.new()
 	heading.text = "CBLoader"
 	heading.add_theme_font_size_override("font_size", 36)
 	heading.add_theme_color_override("font_color", Color("#f3f6ff"))
 	layout.add_child(heading)
-
 	var subtitle := Label.new()
-	subtitle.text = "Minecraft Bedrock • Android"
+	subtitle.text = "Creeper Bedrock Loader • Android"
 	subtitle.add_theme_color_override("font_color", Color("#aab5ca"))
 	layout.add_child(subtitle)
-
 	var navigation := HBoxContainer.new()
 	navigation.add_theme_constant_override("separation", 8)
 	layout.add_child(navigation)
-
-	for page_name in PAGE_NAMES:
+	for name in PAGE_NAMES:
 		var button := Button.new()
-		button.text = page_name
+		button.text = name
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.pressed.connect(_show_page.bind(page_name))
+		button.pressed.connect(_show_page.bind(name))
 		navigation.add_child(button)
-
 	layout.add_child(HSeparator.new())
-
 	page_title = Label.new()
 	page_title.add_theme_font_size_override("font_size", 26)
 	page_title.add_theme_color_override("font_color", Color("#f3f6ff"))
 	layout.add_child(page_title)
-
 	page_description = Label.new()
 	page_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page_description.add_theme_color_override("font_color", Color("#aab5ca"))
 	layout.add_child(page_description)
-
 	page_content = VBoxContainer.new()
 	page_content.add_theme_constant_override("separation", 12)
 	layout.add_child(page_content)
-
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(spacer)
-
 	var footer := Label.new()
-	footer.text = "Package manager prototype • Native runtime not connected"
+	footer.text = "Separate-profile foundation • Bedrock runtime provider not connected"
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.add_theme_color_override("font_color", Color("#78849a"))
 	layout.add_child(footer)
 
-	package_picker = FileDialog.new()
-	package_picker.title = "Import CBLoader Mod"
-	package_picker.file_mode = FileDialog.FILE_MODE_OPEN_FILE
-	package_picker.access = FileDialog.ACCESS_FILESYSTEM
-	package_picker.filters = PackedStringArray(["*.cbmod ; CBLoader Mod Package"])
-	package_picker.file_selected.connect(_on_package_selected)
-	add_child(package_picker)
-
-	bedrock_pack_picker = FileDialog.new()
-	bedrock_pack_picker.title = "Open Bedrock Add-on"
-	bedrock_pack_picker.file_mode = FileDialog.FILE_MODE_OPEN_FILE
-	bedrock_pack_picker.access = FileDialog.ACCESS_FILESYSTEM
-	bedrock_pack_picker.filters = PackedStringArray(["*.mcpack ; Minecraft Bedrock Pack", "*.mcaddon ; Minecraft Bedrock Add-on"])
-	bedrock_pack_picker.file_selected.connect(_on_bedrock_pack_selected)
-	add_child(bedrock_pack_picker)
-
-
-func _show_page(page_name: String) -> void:
-	page_title.text = page_name
+func _show_page(name: String) -> void:
+	page_title.text = name
 	page_description.text = ""
 	for child in page_content.get_children():
 		child.queue_free()
-
-	match page_name:
+	match name:
 		"Home":
-			page_description.text = "Manage Bedrock add-ons and launch Minecraft."
-			_add_bedrock_actions()
-			_add_info_card("CBLoader is ready", "The launcher interface and .cbmod package manager are connected.")
-			_add_info_card("Current capability", "Import packages, inspect their manifests, and save enabled or disabled states.")
-			_add_info_card("Integration status", "CBLoader can hand supported .mcpack and .mcaddon files to Minecraft. CM-to-Bedrock conversion and live runtime hooks are not implemented yet.")
+			page_description.text = "CBLoader is being structured around its own profiles and runtime, separate from the original Minecraft app."
+			_add_info("Active profile", "%s (%s)" % [ProfileManager.get_active_profile_name(), ProfileManager.get_active_profile_id()])
+			_add_info("Original Minecraft", "This prototype will not launch or modify the original Minecraft installation.")
+			_add_info("Runtime status", "Profile storage is local to CBLoader. A separate Bedrock runtime provider is still required before a separate game instance can launch.")
 		"Mods":
-			_show_mods_page()
+			_show_mods()
+		"Profiles":
+			_show_profiles()
 		"Settings":
-			page_description.text = "Launcher preferences."
-			_add_info_card("Storage", "Imported .cbmod packages are stored inside this app's user data directory.")
-			_add_info_card("Compatibility", "Only package metadata is read. Native libraries inside mods are not executed.")
+			page_description.text = "CBLoader storage and runtime settings."
+			_add_info("Profile isolation", "Each profile has its own mods and runtime-data folders inside CBLoader's private storage.")
+			_add_info("Current limitation", "These are CBLoader data profiles, not independent Minecraft installations or game processes.")
 		"Logs":
-			_show_logs_page()
+			page_description.text = "Recent launcher and package-manager messages."
+			var logs := ModManager.get_logs()
+			if logs.is_empty():
+				_add_info("No log entries", "Launcher messages will appear here.")
+			for entry in logs:
+				var line := Label.new()
+				line.text = entry
+				line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				page_content.add_child(line)
 
+func _show_profiles() -> void:
+	page_description.text = "Create and switch between CBLoader data profiles."
+	profile_input = LineEdit.new()
+	profile_input.placeholder_text = "New profile name"
+	page_content.add_child(profile_input)
+	var create := Button.new()
+	create.text = "＋ Create profile"
+	create.pressed.connect(_create_profile)
+	page_content.add_child(create)
+	for item in ProfileManager.get_profiles():
+		var row := HBoxContainer.new()
+		var label := Label.new()
+		label.text = "%s (%s)" % [item.name, item.id]
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(label)
+		var select := Button.new()
+		select.text = "Active" if item.active else "Select"
+		select.disabled = item.active
+		select.pressed.connect(_select_profile.bind(str(item.id)))
+		row.add_child(select)
+		page_content.add_child(row)
 
-func _add_bedrock_actions() -> void:
-	var launch_button := Button.new()
-	launch_button.text = "▶  Launch Minecraft Bedrock"
-	launch_button.custom_minimum_size.y = 52
-	launch_button.pressed.connect(_launch_minecraft)
-	page_content.add_child(launch_button)
-
-	var import_button := Button.new()
-	import_button.text = "＋  Open .mcpack / .mcaddon with Minecraft"
-	import_button.custom_minimum_size.y = 48
-	import_button.pressed.connect(func() -> void:
-		bedrock_pack_picker.popup_centered_ratio(0.85)
-	)
-	page_content.add_child(import_button)
-
-
-func _launch_minecraft() -> void:
-	if not Engine.has_singleton("CBLoaderBridge"):
-		page_description.text = "Android bridge is not installed in this build. Export with CBLoaderBridge enabled."
+func _create_profile() -> void:
+	var result := ProfileManager.create_profile(profile_input.text)
+	if not result.ok:
+		page_description.text = str(result.error)
 		return
-	var bridge = Engine.get_singleton("CBLoaderBridge")
-	if not bridge.isMinecraftInstalled():
-		page_description.text = "Minecraft Bedrock was not found on this device."
-		return
-	if not bridge.launchMinecraft():
-		page_description.text = "Could not start Minecraft. Check that it is installed."
-		return
-	page_description.text = "Launching Minecraft Bedrock..."
+	ProfileManager.select_profile(str(result.id))
+	_show_page("Profiles")
+	page_description.text = "Created and selected profile."
 
+func _select_profile(id: String) -> void:
+	if ProfileManager.select_profile(id):
+		_show_page("Profiles")
+		page_description.text = "Active profile changed."
 
-func _on_bedrock_pack_selected(path: String) -> void:
-	if not Engine.has_singleton("CBLoaderBridge"):
-		page_description.text = "Android bridge is not installed in this build."
-		return
-	var bridge = Engine.get_singleton("CBLoaderBridge")
-	var absolute_path := ProjectSettings.globalize_path(path)
-	if not bridge.openBedrockPack(absolute_path):
-		page_description.text = "Could not hand off this pack. It must be a readable .mcpack/.mcaddon file, and Minecraft must be installed."
-		return
-	page_description.text = "Opening the Bedrock add-on with Minecraft..."
-
-
-func _show_mods_page() -> void:
-	page_description.text = "Import .cbmod packages and manage their enabled state."
-
-	var import_button := Button.new()
-	import_button.text = "＋  Import .cbmod"
-	import_button.custom_minimum_size.y = 48
-	import_button.pressed.connect(func() -> void:
-		package_picker.popup_centered_ratio(0.85)
-	)
-	page_content.add_child(import_button)
-
+func _show_mods() -> void:
+	page_description.text = "Manage .cbmod packages in profile: %s." % ProfileManager.get_active_profile_name()
+	var picker_button := Button.new()
+	picker_button.text = "＋ Import .cbmod"
+	picker_button.pressed.connect(_pick_package)
+	page_content.add_child(picker_button)
 	var mods := ModManager.get_installed_mods()
 	if mods.is_empty():
-		_add_info_card("No mods installed", "Tap Import .cbmod to select a package. Each package must contain a root-level manifest.json.")
-		return
-
+		_add_info("No mods installed", "Import a .cbmod package. It remains unchanged; no Bedrock conversion occurs.")
 	for mod in mods:
-		_add_mod_card(mod)
+		var panel := PanelContainer.new()
+		var card := VBoxContainer.new()
+		panel.add_child(card)
+		var title := Label.new()
+		title.text = str(mod.get("name", mod.get("id", "Unknown mod")))
+		title.add_theme_font_size_override("font_size", 19)
+		card.add_child(title)
+		var details := Label.new()
+		details.text = "v%s • %s • %s" % [str(mod.get("version", "?")), str(mod.get("author", "Unknown author")), str(mod.get("id", "unknown"))]
+		details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		card.add_child(details)
+		var toggle := CheckButton.new()
+		toggle.text = "Enabled (saved profile preference; runtime not connected)"
+		toggle.button_pressed = bool(mod.get("enabled", false))
+		toggle.toggled.connect(func(enabled: bool) -> void: ModManager.set_enabled(str(mod.get("id", "")), enabled))
+		card.add_child(toggle)
+		page_content.add_child(panel)
 
-
-func _add_mod_card(mod: Dictionary) -> void:
-	var panel := PanelContainer.new()
-	var card := VBoxContainer.new()
-	card.add_theme_constant_override("separation", 8)
-	panel.add_child(card)
-
-	var name_label := Label.new()
-	name_label.text = str(mod.get("name", mod.get("id", "Unknown mod")))
-	name_label.add_theme_font_size_override("font_size", 19)
-	name_label.add_theme_color_override("font_color", Color("#f3f6ff"))
-	card.add_child(name_label)
-
-	var details := Label.new()
-	details.text = "v%s  •  %s  •  %s" % [
-		str(mod.get("version", "?")),
-		str(mod.get("author", "Unknown author")),
-		str(mod.get("id", "unknown"))
-	]
-	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	details.add_theme_color_override("font_color", Color("#aab5ca"))
-	card.add_child(details)
-
-	var description := Label.new()
-	description.text = str(mod.get("description", "No description provided."))
-	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	description.add_theme_color_override("font_color", Color("#c2ccdc"))
-	card.add_child(description)
-
-	var toggle := CheckButton.new()
-	toggle.text = "Enabled (saved state only)"
-	toggle.button_pressed = bool(mod.get("enabled", false))
-	var mod_id := str(mod.get("id", ""))
-	toggle.toggled.connect(func(is_enabled: bool) -> void:
-		ModManager.set_enabled(mod_id, is_enabled)
-	)
-	card.add_child(toggle)
-
-	page_content.add_child(panel)
-
-
-func _show_logs_page() -> void:
-	page_description.text = "Recent messages from the launcher and mod manager."
-	var logs := ModManager.get_logs()
-	if logs.is_empty():
-		_add_info_card("No log entries", "Launcher messages will appear here.")
-		return
-	for entry in logs:
-		var line := Label.new()
-		line.text = entry
-		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		line.add_theme_color_override("font_color", Color("#c2ccdc"))
-		page_content.add_child(line)
-
+func _pick_package() -> void:
+	var picker := FileDialog.new()
+	picker.title = "Import CBLoader Mod"
+	picker.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	picker.access = FileDialog.ACCESS_FILESYSTEM
+	picker.filters = PackedStringArray(["*.cbmod ; CBLoader Mod Package"])
+	picker.file_selected.connect(_on_package_selected)
+	add_child(picker)
+	picker.popup_centered_ratio(0.85)
 
 func _on_package_selected(path: String) -> void:
 	var result := ModManager.import_mod(path)
@@ -246,23 +175,18 @@ func _on_package_selected(path: String) -> void:
 	else:
 		page_description.text = "Imported %s successfully." % str(result.manifest.get("name", result.manifest.id))
 
-
-func _add_info_card(title_text: String, body_text: String) -> void:
+func _add_info(title_text: String, body_text: String) -> void:
 	var panel := PanelContainer.new()
-	var card_layout := VBoxContainer.new()
-	card_layout.add_theme_constant_override("separation", 8)
-	panel.add_child(card_layout)
-
-	var title_label := Label.new()
-	title_label.text = title_text
-	title_label.add_theme_font_size_override("font_size", 18)
-	title_label.add_theme_color_override("font_color", Color("#f3f6ff"))
-	card_layout.add_child(title_label)
-
-	var body_label := Label.new()
-	body_label.text = body_text
-	body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body_label.add_theme_color_override("font_color", Color("#c2ccdc"))
-	card_layout.add_child(body_label)
-
+	var box := VBoxContainer.new()
+	panel.add_child(box)
+	var title := Label.new()
+	title.text = title_text
+	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_color_override("font_color", Color("#f3f6ff"))
+	box.add_child(title)
+	var body := Label.new()
+	body.text = body_text
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_theme_color_override("font_color", Color("#c2ccdc"))
+	box.add_child(body)
 	page_content.add_child(panel)
