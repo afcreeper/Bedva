@@ -25,7 +25,7 @@ func import_mod(path: String, allow_downgrade: bool = false) -> Dictionary:
 	var manifest: Dictionary = checked.manifest
 	var dependency_check := check_dependencies(manifest)
 	if not dependency_check.ok:
-		return _fail("DEPENDENCY_ERROR", "Dependencies are not satisfied: %s" % "; ".join(dependency_check.errors), path, {"dependency_errors": dependency_check.errors})
+		return _fail("DEPENDENCY_ERROR", "Dependencies are not satisfied: %s" % str(dependency_check.errors), path, {"dependency_errors": dependency_check.errors})
 
 	var destination := _mods_dir().path_join(str(manifest.id) + ".cm")
 	var previous_version := ""
