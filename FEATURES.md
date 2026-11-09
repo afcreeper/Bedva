@@ -77,10 +77,10 @@ Example:
 
 ## Current limitations
 
-- A runtime-manager scaffold now defines the provider boundary, profile-specific runtime-data directories, status reporting, and a guarded launch/stop interface. No actual Bedrock runtime provider is bundled or registered, so Minecraft still cannot launch.
+- NXCraft now has an initial Godot voxel-game scene with generated flat block terrain, a first-person player controller, basic lighting, and a sky. This is an early prototype; it is not the official Minecraft engine.
 - Mod enable/disable settings are saved as profile preferences; they do not currently activate or deactivate code inside Minecraft.
 - Dependency validation is performed during package management only; runtime dependency loading is not implemented.
-- The current `user://games/CB` directory is app-private storage, not the public `/storage/emulated/0/games/CB` directory or Minecraft's shared games directory.
+- NXCraft profile data is stored under `user://games/CB/NXCraft/profiles/<profile-id>/`; this is app-private storage.
 - Public shared-storage access would require a user-granted Android Storage Access Framework integration.
 - No Godot parse test, Android build test, or on-device test has been completed for these changes.
 
@@ -138,17 +138,21 @@ Runtime work still required:
 
 **Status:** planned; no custom dimension is currently registered or playable through CBLoader.
 
-### Runtime manager scaffold — implemented
-- `RuntimeManager` is registered as a Godot autoload.
-- Creates a profile-specific app-private runtime-data directory.
-- Defines provider registration, readiness reporting, preparation, launch, and stop calls.
-- Home screen reports runtime status and disables Launch Bedrock when no provider is ready.
-- Provider contract: `AndroidBridge/RUNTIME_PROVIDER.md`.
-- This is integration scaffolding only; it is not the Minecraft Bedrock engine and cannot launch the game without a compatible provider.
+### NXCraft runtime — first prototype added
+- `RuntimeManager` is registered as a Godot autoload and launches `res://nxcraft/scenes/nxcraft_world.tscn`.
+- CBLoader Home includes a **Play NXCraft** button.
+- NXCraft creates a small flat block landscape with a `MultiMeshInstance3D`, collision floor, sky, and directional sunlight.
+- A first-person `CharacterBody3D` controller supports WASD movement, Space to jump, and mouse look.
+- Each CBLoader profile gets a separate NXCraft data directory under `games/CB/NXCraft/profiles/<profile-id>/`.
+- Source and controls: `Launcher/nxcraft/README.md`.
+- This is a small playable-intent prototype, not a feature-complete voxel game. It has not yet been parsed or tested in Godot or on Android.
 
 ## Planned / not yet implemented
 
 The following are not claimed as working features until implemented and tested:
-- Integration with a real, supported Bedrock runtime provider and verified game launching.
+- Persistent world generation and save/load.
+- Touch controls and mobile HUD.
+- Block breaking and placement, inventory, crafting, entities, and multiplayer.
+- CM runtime API and actual `.cm` mod loading.
 - Actual runtime mod loading and dependency resolution.
 - Public shared-storage integration, if required by the chosen design.
