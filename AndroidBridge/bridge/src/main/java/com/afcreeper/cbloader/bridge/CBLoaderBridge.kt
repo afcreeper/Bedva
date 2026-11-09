@@ -40,7 +40,7 @@ class CBLoaderBridge(godot: Godot) : GodotPlugin(godot) {
 
     @UsedByGodot
     fun launchMinecraft(): Boolean {
-        val currentActivity = godot.getActivity() ?: return false
+        val currentActivity = activity
         val launchIntent = currentActivity.packageManager
             .getLaunchIntentForPackage(MINECRAFT_PACKAGE) ?: return false
 
