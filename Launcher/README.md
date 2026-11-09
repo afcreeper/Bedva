@@ -8,8 +8,10 @@ The Android-facing Godot application for CBLoader.
 - Imports `.cbmod` ZIP packages.
 - Reads and validates a root-level `manifest.json`.
 - Stores imported packages in the app's `user://mods` directory.
-- Remembers each mod's enabled/disabled state.
+- Remembers each mod's enabled/disabled preference (this does not activate the mod yet).
 - Displays installed mod information and launcher logs.
+
+The current file picker is a prototype. Android shared-file import still needs a native Storage Access Framework (SAF) bridge; test package import in the Godot editor/desktop build first.
 
 ## .cbmod package format
 
@@ -32,4 +34,4 @@ Required fields: `id`, `name`, and `version`. The ID must be lowercase and may c
 
 ## Important limitation
 
-This prototype manages package files and their enabled state. It does not execute native libraries, modify Minecraft, or provide a Bedrock runtime mod API. A real runtime requires a separately designed, documented, and permission-respecting integration layer.
+This prototype manages package files and saves each mod's enabled preference only. It does not activate mods, execute native libraries, modify Minecraft, or provide a Bedrock runtime mod API. A real runtime requires a separately designed, documented, and permission-respecting integration layer.
