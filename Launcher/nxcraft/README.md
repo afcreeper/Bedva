@@ -1,13 +1,14 @@
 # NXCraft
 
-NXCraft is the standalone voxel-game project being built inside the CBLoader Godot app.
+NXCraft is a standalone voxel-game project built with Godot. The app opens directly into the game world; there is no launcher screen.
 
 ## Current prototype
 
-- Procedurally creates a small flat block landscape.
+- Opens directly into a generated flat block landscape.
 - Uses a 3D first-person player controller.
 - Supports keyboard movement (WASD), Space to jump, and mouse look.
 - Uses a simple generated sky and directional sunlight.
+- Displays a minimal in-game HUD and crosshair.
 
 ## Controls
 
