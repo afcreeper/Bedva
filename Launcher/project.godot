@@ -1,11 +1,11 @@
-; CBLoader Android launcher prototype
+; CBLoader launcher with embedded NXCraft prototype
 ; Godot project configuration
 
 config_version=5
 
 [application]
 config/name="CBLoader"
-config/description="Separate-profile launcher foundation for Minecraft Bedrock"
+config/description="CBLoader launcher and NXCraft voxel game"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 run/main_scene="res://scenes/main.tscn"
 config/icon="res://icon.svg"
@@ -22,6 +22,28 @@ window/size/window_width_override=450
 window/size/window_height_override=800
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[input]
+nx_forward={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":87)]
+}
+nx_back={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":83)]
+}
+nx_left={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":65)]
+}
+nx_right={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":68)]
+}
+nx_jump={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"keycode":32)]
+}
 
 [rendering]
 renderer/rendering_method="gl_compatibility"
