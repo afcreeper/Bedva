@@ -13,6 +13,7 @@ config/icon="res://icon.svg"
 [autoload]
 ProfileManager="*res://scripts/profile_manager.gd"
 ModManager="*res://scripts/mod_manager.gd"
+RuntimeManager="*res://scripts/runtime_manager.gd"
 
 [display]
 window/size/viewport_width=900
