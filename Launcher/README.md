@@ -44,6 +44,29 @@ A .cm file is a ZIP archive with a root-level manifest.json. Import validates me
 
 Required fields: id, name, and version. The ID must be lowercase and may contain letters, numbers, dots, underscores, and hyphens.
 
+
+
+### Dependencies and version management
+
+A manifest may include an optional `dependencies` object. Each key is another mod ID and each value is the minimum required version:
+
+```json
+{
+  "id": "example.addon",
+  "name": "Example Add-on",
+  "version": "1.2.0",
+  "dependencies": {
+    "example.library": "2.0.0"
+  }
+}
+```
+
+Dependencies must already be installed at the required version or newer before the package can be imported. Version values currently use numeric dot-separated parts (for example, `1.2` or `1.2.3`). Missing and too-old dependencies are reported with the affected mod ID and required version.
+
+Importing a package with an already-installed ID is treated as an update when its version is newer. Re-importing the same version is allowed. Downgrades are blocked by default; callers may explicitly pass the downgrade override to the manager API. Packages are still stored as their original `.cm` archive.
+
+Import errors return a stable `code` plus a readable `error` message and, where relevant, details such as installed/requested versions or dependency errors. These checks are package-management metadata only: actual mod execution and runtime dependency resolution are not implemented until a supported Bedrock runtime provider is integrated.
+
 ## Android bridge setup
 
 The Godot Android v2 plugin source and export integration are in addons/cbloader_bridge/. The plugin is enabled in project.godot.
