@@ -19,7 +19,7 @@ This is deliberately app-private storage. It is not the shared /storage/emulated
 
 CBLoader is moving toward a separate-instance architecture with its own game profile and data location. The current profile manager creates CBLoader-owned data directories, but that alone does not create or launch a separate Minecraft instance.
 
-The next runtime milestone is a documented runtime-provider integration that can own an isolated game-data location and launch lifecycle without modifying the user's original Minecraft installation. Until that provider exists, the launcher must report that the Bedrock runtime is unavailable.
+The launcher now contains a RuntimeManager provider boundary and a documented provider contract in [RUNTIME_PROVIDER.md](RUNTIME_PROVIDER.md). No compatible Bedrock runtime provider is bundled or registered yet, so the launcher correctly reports the runtime as unavailable and does not claim to launch Minecraft.
 
 ## Build and stage the Godot plugin
 
