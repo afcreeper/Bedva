@@ -26,11 +26,15 @@ Minecraft runtime API yet.
 ## Specifications
 
 - [Cross-edition API contract](spec/cross-edition-contract.md)
+- [CM package format](spec/package-format.md)
+- [Runtime foundation architecture](spec/runtime-foundation.md)
+- [Capability registry](spec/capability-registry.json)
 - [In-game texture customization](spec/in-game-texture-customization.md)
 - [Dimensions: creation and editing](spec/custom-dimensions.md)
 
 ## Examples
 
+- [Example CM manifest](examples/manifest.json)
 - [Compatibility report](examples/compatibility-report.json)
 
 ## Package convention
