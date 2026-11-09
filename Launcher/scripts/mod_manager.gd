@@ -1,14 +1,14 @@
 extends Node
-## Profile-scoped .cbmod package manager. It validates metadata and stores packages unchanged.
+## .cm package manager. Packages are validated and stored unchanged.
 const MANIFEST := "manifest.json"
 var _logs: Array[String] = []
 
 func _ready() -> void:
 	_ensure_dirs()
-	_log("Profile-aware mod manager started.")
+	_log("CM mod manager started.")
 
 func _mods_dir() -> String:
-	return ProfileManager.get_active_profile_dir().path_join("mods")
+	return ProfileManager.get_mods_dir()
 
 func _enabled_file() -> String:
 	return ProfileManager.get_active_profile_dir().path_join("enabled.cfg")
@@ -17,8 +17,8 @@ func _ensure_dirs() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_mods_dir()))
 
 func import_mod(path: String) -> Dictionary:
-	if path.get_extension().to_lower() != "cbmod":
-		return _fail("Only .cbmod packages are supported.")
+	if path.get_extension().to_lower() != "cm":
+		return _fail("Only .cm packages are supported.")
 	var checked := _read_manifest(path)
 	if not checked.ok:
 		return _fail(checked.error)
@@ -28,19 +28,19 @@ func import_mod(path: String) -> Dictionary:
 		return _fail("Could not read selected package.")
 	var bytes := source.get_buffer(source.get_length())
 	source.close()
-	var output := FileAccess.open(_mods_dir().path_join(str(manifest.id) + ".cbmod"), FileAccess.WRITE)
+	var output := FileAccess.open(_mods_dir().path_join(str(manifest.id) + ".cm"), FileAccess.WRITE)
 	if output == null:
-		return _fail("Could not save package in active profile.")
+		return _fail("Could not save package in the CM mods directory.")
 	output.store_buffer(bytes)
 	output.close()
-	_log("Imported %s into profile %s." % [manifest.get("name", manifest.id), ProfileManager.get_active_profile_id()])
+	_log("Imported %s unchanged into .CM/mods." % manifest.get("name", manifest.id))
 	return {"ok": true, "manifest": manifest}
 
 func get_installed_mods() -> Array[Dictionary]:
 	_ensure_dirs()
 	var result: Array[Dictionary] = []
 	for filename in DirAccess.get_files_at(_mods_dir()):
-		if not filename.to_lower().ends_with(".cbmod"):
+		if not filename.to_lower().ends_with(".cm"):
 			continue
 		var parsed := _read_manifest(_mods_dir().path_join(filename))
 		if not parsed.ok:
