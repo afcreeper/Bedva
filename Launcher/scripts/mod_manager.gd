@@ -154,6 +154,8 @@ func _read_manifest(path: String) -> Dictionary:
 	for key in ["id", "name", "version"]:
 		if not manifest.has(key) or str(manifest[key]).strip_edges().is_empty():
 			return {"ok": false, "code": "MANIFEST_FIELD_MISSING", "error": "Manifest is missing required field '%s'." % key}
+	if manifest.has("description") and not manifest.description is String:
+		return {"ok": false, "code": "INVALID_DESCRIPTION", "error": "manifest.description must be a string."}
 	if not manifest.has("uuid") or str(manifest.uuid).strip_edges().is_empty():
 		return {"ok": false, "code": "MANIFEST_UUID_MISSING", "error": "Manifest is missing required field 'uuid'."}
 	if not _valid_uuid(str(manifest.uuid)):
