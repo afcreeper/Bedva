@@ -1,19 +1,14 @@
-; CBLoader launcher with embedded NXCraft prototype
+; NXCraft standalone voxel game project
 ; Godot project configuration
 
 config_version=5
 
 [application]
-config/name="CBLoader"
-config/description="CBLoader launcher and NXCraft voxel game"
+config/name="NXCraft"
+config/description="NXCraft standalone voxel sandbox game"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://nxcraft/scenes/nxcraft_world.tscn"
 config/icon="res://icon.svg"
-
-[autoload]
-ProfileManager="*res://scripts/profile_manager.gd"
-ModManager="*res://scripts/mod_manager.gd"
-RuntimeManager="*res://scripts/runtime_manager.gd"
 
 [display]
 window/size/viewport_width=900
@@ -48,6 +43,3 @@ nx_jump={
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-
-[editor_plugins]
-enabled=PackedStringArray("res://addons/cbloader_bridge/plugin.cfg")
