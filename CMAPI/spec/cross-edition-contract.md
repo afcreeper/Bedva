@@ -165,6 +165,37 @@ Human-readable messages may change; programs should branch on stable codes.
 - Unknown optional manifest fields may be ignored only when the format version explicitly permits it; unknown required fields must cause a clear validation error.
 - A loader must report its own version, target game edition/version, and implemented CM API version in diagnostics.
 
+
+
+## Broad in-game engine access
+
+CM is intended to support deep, general-purpose Minecraft modding—not only a fixed collection of simple add-on features. The capability registry should grow to cover the full set of game systems that a target edition exposes through a supported integration. The following catalog is an initial taxonomy, not a claim that every item is already implemented or available on every edition.
+
+- **World and simulation:** dimensions, dimension properties, generators, terrain, biomes, structures, time, weather, world rules, block updates, and world lifecycle.
+- **Blocks and fluids:** custom blocks, states, components, interactions, placement, breaking, ticking, collision, lighting, fluid behavior, and block-entity data.
+- **Items and inventories:** custom items, components, durability, equipment, containers, recipes, loot, trading, and inventory interactions.
+- **Entities and actors:** custom entities, components, attributes, AI goals/behaviors, navigation, damage, effects, spawning, persistence, and player-related hooks exposed by the edition.
+- **Rendering and resources:** textures, atlases, models, geometry, animations, materials, shaders/render pipelines where exposed, particles, UI assets, resource-pack priority, and live resource refresh where supported.
+- **Audio:** sound events, audio assets, playback controls, ambience, and music hooks exposed by the edition.
+- **Gameplay systems:** combat, movement, physics hooks, interactions, commands, achievements/advancements, scoring, and game-rule integration.
+- **User interface:** HUD extensions, menus, screens, input mappings, accessibility settings, and controller support where exposed.
+- **Networking and multiplayer:** synchronized state, custom messages, authority checks, replication, and multiplayer compatibility declarations.
+- **Developer/runtime services:** event subscriptions, scheduling, persistent mod data, inter-mod APIs, diagnostics, profiling hooks, and safe mod lifecycle management.
+
+### Capability granularity
+
+Capabilities must be granular enough to describe real support. For example, resources.live_reload must not imply that every resource type can be replaced live; reports should identify the supported resource categories and any operations that still require a world reload or restart. Likewise, entities.ai.custom must not imply access to every internal AI implementation detail.
+
+Loaders should expose supported public and documented integration points first. Where deeper engine hooks are available through a legitimate, maintainable integration, they may be exposed as additional capabilities with explicit version constraints. A loader must never label an internal or unstable hook as portable without documenting its edition and version limits.
+
+### No artificial feature ceiling
+
+The capability registry is extensible. A feature must not be rejected merely because it is absent from the initial catalog: a future CM API version can define a new capability and its contract. Mods may combine capabilities to build complex systems. The loader must still validate each operation against the target game version, edition adapter, runtime, permissions, and multiplayer context.
+
+### Honest limits and safe failure
+
+"Full modding freedom" is the project goal, not a promise that Minecraft exposes every internal system or that Java and Bedrock can implement every operation identically. If a requested engine operation is unavailable, unstable, restricted by the platform, or unsafe for the current world/session, the adapter must return a precise unsupported/partial result with the reason. It must not silently ignore the request, corrupt world data, or claim success. Destructive world edits and live changes that can invalidate existing data require explicit player approval and a recovery strategy.
+
 ## Current limits
 
 This document defines a design contract, not a functioning cross-edition runtime. No shared code execution, automatic Java-to-Bedrock bytecode translation, or complete feature parity exists yet. The next implementation work is manifest parsing and validation, capability reports, and adapter interfaces before in-game features are connected.
