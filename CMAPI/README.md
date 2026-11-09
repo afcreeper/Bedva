@@ -31,6 +31,7 @@ Minecraft runtime API yet.
 - [Capability registry](spec/capability-registry.json)
 - [In-game texture customization](spec/in-game-texture-customization.md)
 - [Dimensions: creation and editing](spec/custom-dimensions.md)
+- [Terrain generation API](spec/terrain-generation.md)
 
 ## Examples
 
