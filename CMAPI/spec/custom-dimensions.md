@@ -57,6 +57,20 @@ A new dimension definition uses a namespaced ID and declares edition-neutral int
 
 See [crystal_realm.json](../examples/crystal_realm.json) for an example.
 
+## Build-height integer range
+
+CM's dimension format uses **signed 32-bit integers** for `world.min_y` and `world.height`.
+
+- `world.min_y`: `-2147483648` through `2147483647`.
+- `world.height`: `1` through `2147483647` (must be positive).
+- Values must be exact integers. Decimal and floating-point values are invalid for these fields.
+- Loaders must use wider checked arithmetic when calculating the top build boundary, so `min_y + height` cannot overflow during validation.
+- The CM format can describe ranges this large, but **this does not mean Minecraft itself can generate, store, load, or play within a dimension of that size**.
+
+The actual usable range is limited by the target edition, game version, world format, engine internals, memory, storage, and generator. CJLoader and CBLoader must independently check the target runtime's supported range and report the effective limit. They must reject unsupported values clearly; they must not silently clamp or wrap them.
+
+A mod may request the full CM integer range, but a loader must only activate a dimension when the target game can safely support the requested range.
+
 ## Modifying an existing dimension
 
 A dimension override targets an existing dimension by ID. It changes only the properties explicitly listed in `changes`; omitted properties remain unchanged.
@@ -100,6 +114,7 @@ An override is a request, not a guarantee. Some properties may be fixed by the g
 8. If multiple mods change the same property, the loader reports a conflict and applies a documented deterministic priority policy. It must not silently choose an arbitrary value.
 9. Changes that could affect existing world data require clear warnings and must not be applied destructively without an explicit user-approved migration or reset.
 10. Loaders may expose different editable properties on each edition. The CM API reports those differences rather than pretending every edit is portable.
+11. Build-height values must pass both CM's integer-range validation and the target runtime's own limits.
 
 ## Planned API surface
 
@@ -116,12 +131,12 @@ These are design targets, not implemented functions.
 
 ## Implementation order
 
-1. Parse and validate dimension definitions and overrides in CM packages.
+1. Parse and validate dimension definitions and overrides in CM packages, including signed 32-bit build-height fields.
 2. Add compatibility and conflict reports for CJLoader and CBLoader.
 3. Implement supported Bedrock adapter operations using documented facilities.
-4. Implement supported Java adapter operations using established modding interfaces.
+4. Implement supported Java adapter operations using established Java modding interfaces.
 5. Add in-game registration, editing, and teleport APIs only for properties each adapter can reliably support.
 
 ## Important limitation
 
-Java and Bedrock do not expose identical dimension systems. The shared CM format defines common intent; the loaders translate that intent and report differences. A single package does not guarantee every dimension or edit will behave identically on both editions.
+Java and Bedrock do not expose identical dimension systems. The shared CM format defines common intent; the loaders translate that intent and report differences. A single package does not guarantee every dimension or edit will behave identically on both editions. The signed 32-bit CM field range is a format limit, not a promise that either Minecraft edition supports dimensions anywhere near that size.
