@@ -113,8 +113,6 @@ func _read_manifest(package_path: String) -> Dictionary:
 	if not _is_valid_id(mod_id):
 		return {"ok": false, "error": "Mod id may contain only lowercase letters, numbers, dots, underscores, and hyphens."}
 
-	if not str(manifest.id).is_valid_identifier() and mod_id != mod_id.to_lower():
-		return {"ok": false, "error": "Mod id must be lowercase."}
 
 	return {"ok": true, "manifest": manifest}
 
