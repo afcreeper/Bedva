@@ -18,6 +18,15 @@ class CBLoaderBridge(godot: Godot) : GodotPlugin(godot) {
 
     override fun getPluginName(): String = "CBLoaderBridge"
 
+    override fun getPluginMethods(): List<String> = listOf(
+        "getBridgeVersion",
+        "getPlatformName",
+        "isBridgeReady",
+        "isMinecraftInstalled",
+        "launchMinecraft",
+        "openBedrockPack"
+    )
+
     @UsedByGodot
     fun getBridgeVersion(): String = "0.2.0"
 
