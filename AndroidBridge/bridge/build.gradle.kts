@@ -30,3 +30,19 @@ dependencies {
     implementation("org.godotengine:godot:${godotVersion}")
     implementation("androidx.core:core:1.13.1")
 }
+
+ 
+// Stage the generated Godot Android plugin AARs into the launcher's v2 addon.
+tasks.register<Copy>("stageDebugAar") {
+    dependsOn("assembleDebug")
+    from(layout.buildDirectory.file("outputs/aar/bridge-debug.aar"))
+    into(rootProject.file("../Launcher/addons/cbloader_bridge/bin/debug"))
+    rename { "CBLoaderBridge.aar" }
+}
+
+tasks.register<Copy>("stageReleaseAar") {
+    dependsOn("assembleRelease")
+    from(layout.buildDirectory.file("outputs/aar/bridge-release.aar"))
+    into(rootProject.file("../Launcher/addons/cbloader_bridge/bin/release"))
+    rename { "CBLoaderBridge.aar" }
+}
