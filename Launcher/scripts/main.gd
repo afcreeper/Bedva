@@ -70,18 +70,20 @@ func _show_page(name: String) -> void:
 		child.queue_free()
 	match name:
 		"Home":
-			page_description.text = "CBLoader is being structured around its own profiles and runtime, separate from the original Minecraft app."
-			_add_info("Active profile", "%s (%s)" % [ProfileManager.get_active_profile_name(), ProfileManager.get_active_profile_id()])
-			_add_info("Original Minecraft", "This prototype will not launch or modify the original Minecraft installation.")
-			_add_info("Runtime status", "Profile storage is local to CBLoader. A separate Bedrock runtime provider is still required before a separate game instance can launch.")
+			page_description.text = "CBLoader keeps its launcher files and CM mods in its own games/CB data layout."
+			_add_info("CBLoader files", "games/CB/ contains app-owned config, cache, logs, and runtime-data folders.")
+			_add_info("Creeper Mods", "games/CB/.CM/mods/ stores original .cm packages unchanged. No conversion to Bedrock add-on formats.")
+			_add_info("Storage note", "This prototype path is inside CBLoader's app-private storage, not the shared Minecraft games directory.")
+			_add_info("Runtime status", "A separate supported Bedrock runtime provider is still required before a separate game instance can launch.")
 		"Mods":
 			_show_mods()
 		"Profiles":
 			_show_profiles()
 		"Settings":
 			page_description.text = "CBLoader storage and runtime settings."
-			_add_info("Profile isolation", "Each profile has its own mods and runtime-data folders inside CBLoader's private storage.")
-			_add_info("Current limitation", "These are CBLoader data profiles, not independent Minecraft installations or game processes.")
+			_add_info("App data", "games/CB/config, games/CB/cache, games/CB/logs, and games/CB/runtime-data.")
+			_add_info("CM data", "games/CB/.CM/mods, games/CB/.CM/config, and games/CB/.CM/profiles.")
+			_add_info("Current limitation", "These are CBLoader-managed files and preferences, not an independent Minecraft installation or game process.")
 		"Logs":
 			page_description.text = "Recent launcher and package-manager messages."
 			var logs := ModManager.get_logs()
@@ -94,7 +96,7 @@ func _show_page(name: String) -> void:
 				page_content.add_child(line)
 
 func _show_profiles() -> void:
-	page_description.text = "Create and switch between CBLoader data profiles."
+	page_description.text = "Create and switch between CBLoader settings profiles. Installed .cm files remain in the shared CM mods folder."
 	profile_input = LineEdit.new()
 	profile_input.placeholder_text = "New profile name"
 	page_content.add_child(profile_input)
@@ -130,14 +132,14 @@ func _select_profile(id: String) -> void:
 		page_description.text = "Active profile changed."
 
 func _show_mods() -> void:
-	page_description.text = "Manage .cbmod packages in profile: %s." % ProfileManager.get_active_profile_name()
+	page_description.text = "Manage .cm packages in games/CB/.CM/mods/."
 	var picker_button := Button.new()
-	picker_button.text = "＋ Import .cbmod"
+	picker_button.text = "＋ Import .cm"
 	picker_button.pressed.connect(_pick_package)
 	page_content.add_child(picker_button)
 	var mods := ModManager.get_installed_mods()
 	if mods.is_empty():
-		_add_info("No mods installed", "Import a .cbmod package. It remains unchanged; no Bedrock conversion occurs.")
+		_add_info("No mods installed", "Import a .cm package. It is stored unchanged in the CM mods folder.")
 	for mod in mods:
 		var panel := PanelContainer.new()
 		var card := VBoxContainer.new()
@@ -159,10 +161,10 @@ func _show_mods() -> void:
 
 func _pick_package() -> void:
 	var picker := FileDialog.new()
-	picker.title = "Import CBLoader Mod"
+	picker.title = "Import Creeper Mod"
 	picker.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	picker.access = FileDialog.ACCESS_FILESYSTEM
-	picker.filters = PackedStringArray(["*.cbmod ; CBLoader Mod Package"])
+	picker.filters = PackedStringArray(["*.cm ; Creeper Mod Package"])
 	picker.file_selected.connect(_on_package_selected)
 	add_child(picker)
 	picker.popup_centered_ratio(0.85)
