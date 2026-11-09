@@ -233,6 +233,17 @@ CJLoader and CBLoader must implement these capabilities using supported networki
 
 Internet access is not guaranteed to work identically on every platform. A mod must handle offline mode, denied permission, unavailable hosts, timeouts, and service errors without crashing or corrupting the world.
 
+
+## Terrain generation access
+
+The detailed contract is in [Terrain Generation API](terrain-generation.md). CM terrain generation is intended to let mods define custom generators and participate in supported generation stages, including noise and terrain shaping, surface rules, biome placement, carving, structures, placed features, and chunk-generation callbacks.
+
+The capability registry separates these operations so a loader can report precise support instead of treating all world generation as one feature. Mods should request only the sub-capabilities they need. Generation must be deterministic for a given world seed and generator configuration, use bounded callbacks, and respect dimension/world-format limits.
+
+Generator changes normally affect new worlds or newly generated chunks. Existing terrain must not be silently regenerated; rewriting it requires an explicit, recoverable, player-approved migration. In multiplayer, the world host/server remains authoritative for terrain generation.
+
+Java and Bedrock expose different world-generation extension points. Each adapter must map only the stages it can genuinely support and report unsupported or partial stages with version-specific diagnostics. This is a design target, not a claim that either loader currently implements these hooks.
+
 ## Current limits
 
 This document defines a design contract, not a functioning cross-edition runtime. No shared code execution, automatic Java-to-Bedrock bytecode translation, or complete feature parity exists yet. The next implementation work is manifest parsing and validation, capability reports, and adapter interfaces before in-game features are connected.
