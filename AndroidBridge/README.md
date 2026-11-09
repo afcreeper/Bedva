@@ -7,19 +7,17 @@ Android platform bridge for the CBLoader Godot launcher.
 - Reports bridge version and Android platform identity.
 - Provides a minimal Android plugin endpoint for the Godot launcher.
 
-The bridge intentionally does not launch the original Minecraft app, hand .mcpack / .mcaddon files to it, inject into its process, patch memory, or bypass Android/Minecraft security.
+## NXCraft integration
 
-## Storage layout
+CBLoader now launches its own NXCraft Godot game scene inside the same application. NXCraft uses a separate profile data directory under:
 
-The launcher currently creates games/CB/ and games/CB/.CM/ beneath Godot's app-private user:// data root. This includes CBLoader-owned config, cache, logs, runtime-data, .CM/mods, .CM/config, and profile preference folders.
+```text
+user://games/CB/NXCraft/profiles/<profile-id>/
+```
 
-This is deliberately app-private storage. It is not the shared /storage/emulated/0/games/CB/ directory. Access to shared storage would need a user-selected directory through Android's Storage Access Framework; the bridge does not implement that picker yet.
+This is app-private storage. NXCraft is a new voxel-game project, not the official Minecraft engine. It does not modify or launch the user's Minecraft installation.
 
-## Separate-instance direction
-
-CBLoader is moving toward a separate-instance architecture with its own game profile and data location. The current profile manager creates CBLoader-owned data directories, but that alone does not create or launch a separate Minecraft instance.
-
-The launcher now contains a RuntimeManager provider boundary and a documented provider contract in [RUNTIME_PROVIDER.md](RUNTIME_PROVIDER.md). No compatible Bedrock runtime provider is bundled or registered yet, so the launcher correctly reports the runtime as unavailable and does not claim to launch Minecraft.
+The first prototype includes a small generated block landscape and a basic first-person controller. Persistent worlds, touch controls, block interaction, and CM runtime integration remain future work.
 
 ## Build and stage the Godot plugin
 
