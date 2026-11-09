@@ -5,7 +5,6 @@ var page_title: Label
 var page_description: Label
 var page_content: VBoxContainer
 var profile_input: LineEdit
-var runtime_status_label: Label
 
 func _ready() -> void:
 	_build_interface()
@@ -31,7 +30,7 @@ func _build_interface() -> void:
 	heading.add_theme_color_override("font_color", Color("#f3f6ff"))
 	layout.add_child(heading)
 	var subtitle := Label.new()
-	subtitle.text = "Creeper Bedrock Loader • Android"
+	subtitle.text = "NXCraft voxel game • Android prototype"
 	subtitle.add_theme_color_override("font_color", Color("#aab5ca"))
 	layout.add_child(subtitle)
 	var navigation := HBoxContainer.new()
@@ -59,7 +58,7 @@ func _build_interface() -> void:
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(spacer)
 	var footer := Label.new()
-	footer.text = "Separate-profile foundation • Bedrock runtime provider not connected"
+	footer.text = "CBLoader • NXCraft standalone voxel runtime prototype"
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.add_theme_color_override("font_color", Color("#78849a"))
 	layout.add_child(footer)
@@ -71,21 +70,25 @@ func _show_page(name: String) -> void:
 		child.queue_free()
 	match name:
 		"Home":
-			page_description.text = "CBLoader keeps its launcher files and CM mods in its own games/CB data layout."
-			_show_runtime_controls()
-			_add_info("CBLoader files", "games/CB/ contains app-owned config, cache, logs, and runtime-data folders.")
-			_add_info("Creeper Mods", "games/CB/.CM/mods/ stores original .cm packages unchanged. No conversion to Bedrock add-on formats.")
-			_add_info("Storage note", "This prototype path is inside CBLoader's app-private storage, not the shared Minecraft games directory.")
-			_add_info("Runtime status", "A separate supported Bedrock runtime provider is still required before a separate game instance can launch.")
+			page_description.text = "Launch your own voxel sandbox. NXCraft uses its own game scene and profile data, separate from Minecraft."
+			var status: Dictionary = RuntimeManager.get_status()
+			var launch_button := Button.new()
+			launch_button.text = "Play NXCraft"
+			launch_button.disabled = not bool(status.get("available", false))
+			launch_button.pressed.connect(_launch_nxcraft)
+			page_content.add_child(launch_button)
+			_add_info("NXCraft", "A new standalone voxel game project. This is an early prototype, not the official Minecraft engine.")
+			_add_info("Profile worlds", "NXCraft stores its data under games/CB/NXCraft/profiles/<profile-id>/.")
+			_add_info("Creeper Mods", "The existing .cm package manager is retained. Runtime mod loading is not connected yet.")
 		"Mods":
 			_show_mods()
 		"Profiles":
 			_show_profiles()
 		"Settings":
-			page_description.text = "CBLoader storage and runtime settings."
-			_add_info("App data", "games/CB/config, games/CB/cache, games/CB/logs, and games/CB/runtime-data.")
+			page_description.text = "CBLoader and NXCraft storage settings."
+			_add_info("App data", "games/CB/config, games/CB/cache, games/CB/logs, and games/CB/NXCraft.")
 			_add_info("CM data", "games/CB/.CM/mods, games/CB/.CM/config, and games/CB/.CM/profiles.")
-			_add_info("Current limitation", "These are CBLoader-managed files and preferences, not an independent Minecraft installation or game process.")
+			_add_info("Storage", "These directories are inside CBLoader's app-private storage.")
 		"Logs":
 			page_description.text = "Recent launcher and package-manager messages."
 			var logs := ModManager.get_logs()
@@ -97,26 +100,13 @@ func _show_page(name: String) -> void:
 				line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				page_content.add_child(line)
 
-func _show_runtime_controls() -> void:
-	var status: Dictionary = RuntimeManager.get_status()
-	runtime_status_label = Label.new()
-	runtime_status_label.text = "Bedrock runtime: %s — %s" % [str(status.get("state", "unknown")), str(status.get("message", ""))]
-	runtime_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	page_content.add_child(runtime_status_label)
-	var launch_button := Button.new()
-	launch_button.text = "Launch Bedrock"
-	launch_button.disabled = not bool(status.get("available", false))
-	launch_button.pressed.connect(_launch_bedrock)
-	page_content.add_child(launch_button)
-
-func _launch_bedrock() -> void:
+func _launch_nxcraft() -> void:
 	var result: Dictionary = RuntimeManager.launch_active_profile()
-	var message := "Bedrock launch requested." if result.get("ok", false) else "Cannot launch Bedrock: %s" % str(result.get("error", "Unknown runtime error."))
-	_show_page("Home")
-	page_description.text = message
+	if not result.get("ok", false):
+		page_description.text = "Could not start NXCraft: %s" % str(result.get("error", "Unknown error."))
 
 func _show_profiles() -> void:
-	page_description.text = "Create and switch between CBLoader settings profiles. Installed .cm files remain in the shared CM mods folder."
+	page_description.text = "Create and switch between NXCraft world-data profiles. Installed .cm files remain in the shared CM mods folder."
 	profile_input = LineEdit.new()
 	profile_input.placeholder_text = "New profile name"
 	page_content.add_child(profile_input)
@@ -152,14 +142,14 @@ func _select_profile(id: String) -> void:
 		page_description.text = "Active profile changed."
 
 func _show_mods() -> void:
-	page_description.text = "Manage .cm packages in games/CB/.CM/mods/."
+	page_description.text = "Manage .cm packages in games/CB/.CM/mods/. They are stored unchanged."
 	var picker_button := Button.new()
 	picker_button.text = "＋ Import .cm"
 	picker_button.pressed.connect(_pick_package)
 	page_content.add_child(picker_button)
 	var mods := ModManager.get_installed_mods()
 	if mods.is_empty():
-		_add_info("No mods installed", "Import a .cm package. It is stored unchanged in the CM mods folder.")
+		_add_info("No mods installed", "Import a .cm package to add it to your collection.")
 	for mod in mods:
 		var panel := PanelContainer.new()
 		var card := VBoxContainer.new()
@@ -173,14 +163,13 @@ func _show_mods() -> void:
 			var description := Label.new()
 			description.text = description_text
 			description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			description.add_theme_color_override("font_color", Color("#c2ccdc"))
 			card.add_child(description)
 		var details := Label.new()
 		details.text = "v%s • %s • %s" % [str(mod.get("version", "?")), str(mod.get("author", "Unknown author")), str(mod.get("id", "unknown"))]
 		details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		card.add_child(details)
 		var toggle := CheckButton.new()
-		toggle.text = "Enabled (saved profile preference; runtime not connected)"
+		toggle.text = "Enabled (profile preference; runtime API pending)"
 		toggle.button_pressed = bool(mod.get("enabled", false))
 		toggle.toggled.connect(func(enabled: bool) -> void: ModManager.set_enabled(str(mod.get("id", "")), enabled))
 		card.add_child(toggle)
