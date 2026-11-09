@@ -26,6 +26,7 @@ Minecraft runtime API yet.
 ## Specifications
 
 - [Cross-edition API contract](spec/cross-edition-contract.md)
+- [In-game texture customization](spec/in-game-texture-customization.md)
 - [Dimensions: creation and editing](spec/custom-dimensions.md)
 
 ## Examples
