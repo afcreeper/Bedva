@@ -27,6 +27,6 @@ android {
 
 dependencies {
     // Align this with the Godot version used by the Android export templates.
-    compileOnly("org.godotengine:godot:${godotVersion}")
+    implementation("org.godotengine:godot:${godotVersion}")
     implementation("androidx.core:core:1.13.1")
 }
