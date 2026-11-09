@@ -77,7 +77,7 @@ Example:
 
 ## Current limitations
 
-- The launcher has not yet been connected to a supported, separate Bedrock runtime provider.
+- A runtime-manager scaffold now defines the provider boundary, profile-specific runtime-data directories, status reporting, and a guarded launch/stop interface. No actual Bedrock runtime provider is bundled or registered, so Minecraft still cannot launch.
 - Mod enable/disable settings are saved as profile preferences; they do not currently activate or deactivate code inside Minecraft.
 - Dependency validation is performed during package management only; runtime dependency loading is not implemented.
 - The current `user://games/CB` directory is app-private storage, not the public `/storage/emulated/0/games/CB` directory or Minecraft's shared games directory.
@@ -138,9 +138,17 @@ Runtime work still required:
 
 **Status:** planned; no custom dimension is currently registered or playable through CBLoader.
 
+### Runtime manager scaffold — implemented
+- `RuntimeManager` is registered as a Godot autoload.
+- Creates a profile-specific app-private runtime-data directory.
+- Defines provider registration, readiness reporting, preparation, launch, and stop calls.
+- Home screen reports runtime status and disables Launch Bedrock when no provider is ready.
+- Provider contract: `AndroidBridge/RUNTIME_PROVIDER.md`.
+- This is integration scaffolding only; it is not the Minecraft Bedrock engine and cannot launch the game without a compatible provider.
+
 ## Planned / not yet implemented
 
 The following are not claimed as working features until implemented and tested:
-- Separate Bedrock runtime provider integration and game launching.
+- Integration with a real, supported Bedrock runtime provider and verified game launching.
 - Actual runtime mod loading and dependency resolution.
 - Public shared-storage integration, if required by the chosen design.
