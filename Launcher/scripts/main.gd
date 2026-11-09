@@ -148,6 +148,13 @@ func _show_mods() -> void:
 		title.text = str(mod.get("name", mod.get("id", "Unknown mod")))
 		title.add_theme_font_size_override("font_size", 19)
 		card.add_child(title)
+		var description_text := str(mod.get("description", "")).strip_edges()
+		if not description_text.is_empty():
+			var description := Label.new()
+			description.text = description_text
+			description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			description.add_theme_color_override("font_color", Color("#c2ccdc"))
+			card.add_child(description)
 		var details := Label.new()
 		details.text = "v%s • %s • %s" % [str(mod.get("version", "?")), str(mod.get("author", "Unknown author")), str(mod.get("id", "unknown"))]
 		details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
