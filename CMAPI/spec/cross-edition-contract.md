@@ -196,6 +196,43 @@ The capability registry is extensible. A feature must not be rejected merely bec
 
 "Full modding freedom" is the project goal, not a promise that Minecraft exposes every internal system or that Java and Bedrock can implement every operation identically. If a requested engine operation is unavailable, unstable, restricted by the platform, or unsafe for the current world/session, the adapter must return a precise unsupported/partial result with the reason. It must not silently ignore the request, corrupt world data, or claim success. Destructive world edits and live changes that can invalidate existing data require explicit player approval and a recovery strategy.
 
+
+
+## Internet and network access
+
+CM may expose controlled internet connectivity to mods through explicit capabilities. This is in-game mod functionality; it does not grant access to arbitrary device files, other apps, or operating-system services.
+
+Initial capability identifiers:
+
+- `network.http`: make outbound HTTP/HTTPS requests to permitted hosts.
+- `network.websocket`: establish WebSocket connections to permitted hosts.
+- `network.download`: download mod-owned data/assets subject to size, type, and storage limits.
+- `network.online_services`: use approved service integrations such as leaderboards, live events, and mod backend services.
+
+### Permission declaration
+
+Mods must declare the network capabilities they need in their manifest. A loader must show the player the purpose and requested access before granting it. The player can deny or revoke permission. A denied optional capability must produce a clear result so the mod can continue safely where possible; a denied required capability prevents activation.
+
+Where practical, permissions should support host allowlists. Wildcard or unrestricted host access must be clearly identified to the player and should not be the default.
+
+### Runtime requirements
+
+- Use HTTPS by default; plain HTTP requires an explicit capability/policy exception and a clear warning.
+- Apply request timeouts, response-size limits, download quotas, and concurrency limits.
+- Validate URLs and redirect destinations; do not allow requests to local device services or private-network targets by default.
+- Do not expose authentication tokens, cookies, or account credentials to mods automatically.
+- Store mod-owned credentials in a protected, scoped secret facility if the platform provides one; never write secrets into ordinary mod data or logs.
+- Provide cancellation, structured network errors, and diagnostics that identify the requesting mod.
+- Treat all remote responses as untrusted input and validate them before use.
+- Do not allow a mod to silently execute downloaded code. Downloaded executable content requires separate validation, explicit user approval, and loader policy support.
+- Respect platform, marketplace, multiplayer-host, and operating-system network restrictions.
+
+### Edition and platform compatibility
+
+CJLoader and CBLoader must implement these capabilities using supported networking facilities available to their target edition and platform. The compatibility report must state whether each capability is supported, partial, or unavailable, including host restrictions, certificate/TLS limitations, and platform-specific constraints. Console and hosted environments may impose restrictions that prevent some network operations.
+
+Internet access is not guaranteed to work identically on every platform. A mod must handle offline mode, denied permission, unavailable hosts, timeouts, and service errors without crashing or corrupting the world.
+
 ## Current limits
 
 This document defines a design contract, not a functioning cross-edition runtime. No shared code execution, automatic Java-to-Bedrock bytecode translation, or complete feature parity exists yet. The next implementation work is manifest parsing and validation, capability reports, and adapter interfaces before in-game features are connected.
