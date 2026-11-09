@@ -1,0 +1,29 @@
+{
+  "format_version": 1,
+  "id": "example:sample_mod",
+  "name": "Sample CM Mod",
+  "version": "1.0.0",
+  "description": "Example manifest for the draft CM package format.",
+  "cm_api": {
+    "min_version": "1.0.0",
+    "max_version": "1.x"
+  },
+  "entrypoints": {
+    "shared": "scripts/main.js"
+  },
+  "capabilities": {
+    "required": ["blocks.custom"],
+    "optional": ["network.http", "resources.live_reload"]
+  },
+  "permissions": {
+    "network.access": {
+      "hosts": ["api.example.com"],
+      "reason": "Fetch optional online information."
+    }
+  },
+  "dependencies": [],
+  "platforms": {
+    "java": {"enabled": true},
+    "bedrock": {"enabled": true}
+  }
+}
