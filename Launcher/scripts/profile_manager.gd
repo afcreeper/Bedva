@@ -4,6 +4,7 @@ extends Node
 
 const ROOT := "user://games/CB"
 const CM_ROOT := "user://games/CB/.CM"
+const APP_FILE := "user://games/CB/CBLoader.cfg"
 const INDEX := "user://games/CB/config/profiles.cfg"
 const DEFAULT_ID := "default"
 var profiles: Dictionary = {}
@@ -11,6 +12,7 @@ var active_id := DEFAULT_ID
 
 func _ready() -> void:
 	_ensure_app_dirs()
+	_ensure_app_file()
 	var config := ConfigFile.new()
 	if config.load(INDEX) == OK:
 		active_id = str(config.get_value("state", "active", DEFAULT_ID))
@@ -81,6 +83,15 @@ func _ensure_app_dirs() -> void:
 		CM_ROOT.path_join("profiles")
 	]:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
+
+func _ensure_app_file() -> void:
+	var app_config := ConfigFile.new()
+	if app_config.load(APP_FILE) != OK:
+		app_config.set_value("app", "name", "CBLoader")
+		app_config.set_value("app", "data_layout", "games/CB")
+		app_config.set_value("app", "cm_directory", "games/CB/.CM")
+		app_config.set_value("app", "layout_version", 1)
+		app_config.save(APP_FILE)
 
 func _ensure_profile_dirs(id: String) -> void:
 	var path := CM_ROOT.path_join("profiles").path_join(id)
