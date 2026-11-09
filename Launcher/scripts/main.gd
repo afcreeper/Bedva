@@ -6,6 +6,7 @@ var page_title: Label
 var page_description: Label
 var page_content: VBoxContainer
 var package_picker: FileDialog
+var bedrock_pack_picker: FileDialog
 
 
 func _ready() -> void:
@@ -89,6 +90,14 @@ func _build_interface() -> void:
 	package_picker.file_selected.connect(_on_package_selected)
 	add_child(package_picker)
 
+	bedrock_pack_picker = FileDialog.new()
+	bedrock_pack_picker.title = "Open Bedrock Add-on"
+	bedrock_pack_picker.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	bedrock_pack_picker.access = FileDialog.ACCESS_FILESYSTEM
+	bedrock_pack_picker.filters = PackedStringArray(["*.mcpack ; Minecraft Bedrock Pack", "*.mcaddon ; Minecraft Bedrock Add-on"])
+	bedrock_pack_picker.file_selected.connect(_on_bedrock_pack_selected)
+	add_child(bedrock_pack_picker)
+
 
 func _show_page(page_name: String) -> void:
 	page_title.text = page_name
@@ -98,10 +107,11 @@ func _show_page(page_name: String) -> void:
 
 	match page_name:
 		"Home":
-			page_description.text = "Manage your CBLoader mod packages."
+			page_description.text = "Manage Bedrock add-ons and launch Minecraft."
+			_add_bedrock_actions()
 			_add_info_card("CBLoader is ready", "The launcher interface and .cbmod package manager are connected.")
 			_add_info_card("Current capability", "Import packages, inspect their manifests, and save enabled or disabled states.")
-			_add_info_card("Runtime status", "Minecraft Bedrock native mod execution is not implemented in this prototype.")
+			_add_info_card("Integration status", "CBLoader can hand supported .mcpack and .mcaddon files to Minecraft. CM-to-Bedrock conversion and live runtime hooks are not implemented yet.")
 		"Mods":
 			_show_mods_page()
 		"Settings":
@@ -110,6 +120,48 @@ func _show_page(page_name: String) -> void:
 			_add_info_card("Compatibility", "Only package metadata is read. Native libraries inside mods are not executed.")
 		"Logs":
 			_show_logs_page()
+
+
+func _add_bedrock_actions() -> void:
+	var launch_button := Button.new()
+	launch_button.text = "▶  Launch Minecraft Bedrock"
+	launch_button.custom_minimum_size.y = 52
+	launch_button.pressed.connect(_launch_minecraft)
+	page_content.add_child(launch_button)
+
+	var import_button := Button.new()
+	import_button.text = "＋  Open .mcpack / .mcaddon with Minecraft"
+	import_button.custom_minimum_size.y = 48
+	import_button.pressed.connect(func() -> void:
+		bedrock_pack_picker.popup_centered_ratio(0.85)
+	)
+	page_content.add_child(import_button)
+
+
+func _launch_minecraft() -> void:
+	if not Engine.has_singleton("CBLoaderBridge"):
+		page_description.text = "Android bridge is not installed in this build. Export with CBLoaderBridge enabled."
+		return
+	var bridge = Engine.get_singleton("CBLoaderBridge")
+	if not bridge.is_minecraft_installed():
+		page_description.text = "Minecraft Bedrock was not found on this device."
+		return
+	if not bridge.launch_minecraft():
+		page_description.text = "Could not start Minecraft. Check that it is installed."
+		return
+	page_description.text = "Launching Minecraft Bedrock..."
+
+
+func _on_bedrock_pack_selected(path: String) -> void:
+	if not Engine.has_singleton("CBLoaderBridge"):
+		page_description.text = "Android bridge is not installed in this build."
+		return
+	var bridge = Engine.get_singleton("CBLoaderBridge")
+	var absolute_path := ProjectSettings.globalize_path(path)
+	if not bridge.open_bedrock_pack(absolute_path):
+		page_description.text = "Could not hand off this pack. It must be a readable .mcpack/.mcaddon inside CBLoader's private app storage, and Minecraft must be installed."
+		return
+	page_description.text = "Opening the Bedrock add-on with Minecraft..."
 
 
 func _show_mods_page() -> void:
