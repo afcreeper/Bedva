@@ -42,7 +42,7 @@ These folders are CBLoader data, not a separate Minecraft installation or runtim
 
 A .cm file is a ZIP archive with a root-level manifest.json. Import validates metadata and stores the original package unchanged.
 
-Required fields: `id`, `uuid`, `name`, and `version`. The UUID must use the standard 8-4-4-4-12 hexadecimal format (for example, `123e4567-e89b-12d3-a456-426614174000`) and must be unique across installed mods. The ID remains a readable, lowercase package/dependency identifier and may contain letters, numbers, dots, underscores, and hyphens.
+Required fields: `id`, `uuid`, `name`, and `version`. An optional `description` string can explain what the mod does; CBLoader displays it on the Mods screen. The UUID must use the standard 8-4-4-4-12 hexadecimal format (for example, `123e4567-e89b-12d3-a456-426614174000`) and must be unique across installed mods. The ID remains a readable, lowercase package/dependency identifier and may contain letters, numbers, dots, underscores, and hyphens.
 
 
 
@@ -55,6 +55,7 @@ A manifest may include an optional `dependencies` object. Each key is another mo
   "id": "example.addon",
   "uuid": "123e4567-e89b-12d3-a456-426614174000",
   "name": "Example Add-on",
+  "description": "Adds new creatures and items to the game.",
   "version": "1.2.0",
   "dependencies": {
     "example.library": "2.0.0"
