@@ -1,82 +1,44 @@
 extends Node
-## Runtime orchestration boundary for a separately installed/supported Bedrock runtime.
-## This does not contain or emulate the Minecraft game engine.
+## Starts the NXCraft game scene and keeps each profile's game data separate.
 
-var _provider: Object = null
-var _last_error := "No supported Bedrock runtime provider is installed."
-
-func _ready() -> void:
-	_prepare_data_root()
-
-func register_provider(provider: Object) -> bool:
-	if provider == null:
-		_last_error = "Runtime provider is null."
-		return false
-	for method_name in ["get_runtime_status", "prepare_instance", "launch_instance", "stop_instance"]:
-		if not provider.has_method(method_name):
-			_last_error = "Runtime provider is missing required method: %s." % method_name
-			return false
-	_provider = provider
-	_last_error = ""
-	return true
-
-func unregister_provider() -> void:
-	_provider = null
-	_last_error = "No supported Bedrock runtime provider is installed."
-
-func is_available() -> bool:
-	return _provider != null and str(_provider.call("get_runtime_status")) == "ready"
+const GAME_SCENE := "res://nxcraft/scenes/nxcraft_world.tscn"
+const LAUNCHER_SCENE := "res://scenes/main.tscn"
 
 func get_status() -> Dictionary:
-	if _provider == null:
-		return {"available": false, "state": "unavailable", "message": _last_error}
-	var provider_status: Variant = _provider.call("get_runtime_status")
-	var state := str(provider_status)
 	return {
-		"available": state == "ready",
-		"state": state,
-		"message": "Bedrock runtime provider: %s" % state
+		"available": ResourceLoader.exists(GAME_SCENE),
+		"state": "ready" if ResourceLoader.exists(GAME_SCENE) else "missing",
+		"message": "NXCraft voxel prototype is included in this build."
 	}
 
 func prepare_active_profile() -> Dictionary:
-	if _provider == null:
-		return _failure("RUNTIME_PROVIDER_MISSING", _last_error)
 	var profile_id := ProfileManager.get_active_profile_id()
-	var data_dir := _profile_runtime_dir(profile_id)
-	var result: Variant = _provider.call("prepare_instance", profile_id, data_dir)
-	if result is Dictionary:
-		return result
-	return _failure("RUNTIME_PROVIDER_INVALID_RESPONSE", "Provider prepare_instance() must return a Dictionary.")
+	if profile_id.is_empty():
+		return {"ok": false, "code": "PROFILE_MISSING", "error": "Select a profile before starting NXCraft."}
+	var data_path := _profile_data_dir(profile_id)
+	var absolute_path := ProjectSettings.globalize_path(data_path)
+	var error := DirAccess.make_dir_recursive_absolute(absolute_path)
+	if error != OK:
+		return {"ok": false, "code": "DATA_DIRECTORY_FAILED", "error": "Could not create the NXCraft world-data directory."}
+	return {"ok": true, "profile_id": profile_id, "data_directory": absolute_path}
 
 func launch_active_profile() -> Dictionary:
-	if _provider == null:
-		return _failure("RUNTIME_PROVIDER_MISSING", _last_error)
-	if not is_available():
-		return _failure("RUNTIME_NOT_READY", "The Bedrock runtime provider is not ready.")
 	var prepared := prepare_active_profile()
 	if not prepared.get("ok", false):
 		return prepared
-	var result: Variant = _provider.call("launch_instance", ProfileManager.get_active_profile_id())
-	if result is Dictionary:
-		return result
-	return _failure("RUNTIME_PROVIDER_INVALID_RESPONSE", "Provider launch_instance() must return a Dictionary.")
+	if not ResourceLoader.exists(GAME_SCENE):
+		return {"ok": false, "code": "NXCRAFT_SCENE_MISSING", "error": "NXCraft game scene is missing from this build."}
+		
+	var error := get_tree().change_scene_to_file(GAME_SCENE)
+	if error != OK:
+		return {"ok": false, "code": "SCENE_LAUNCH_FAILED", "error": "Godot could not open the NXCraft game scene (error %s)." % error}
+	return {"ok": true, "profile_id": prepared.profile_id, "data_directory": prepared.data_directory}
 
 func stop_runtime() -> Dictionary:
-	if _provider == null:
-		return _failure("RUNTIME_PROVIDER_MISSING", _last_error)
-	var result: Variant = _provider.call("stop_instance")
-	if result is Dictionary:
-		return result
-	return _failure("RUNTIME_PROVIDER_INVALID_RESPONSE", "Provider stop_instance() must return a Dictionary.")
+	var error := get_tree().change_scene_to_file(LAUNCHER_SCENE)
+	if error != OK:
+		return {"ok": false, "code": "RETURN_FAILED", "error": "Could not return to CBLoader (error %s)." % error}
+	return {"ok": true}
 
-func _prepare_data_root() -> void:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://games/CB/runtime-data"))
-
-func _profile_runtime_dir(profile_id: String) -> String:
-	var path := "user://games/CB/runtime-data/profiles".path_join(profile_id)
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path))
-	return ProjectSettings.globalize_path(path)
-
-func _failure(code: String, message: String) -> Dictionary:
-	_last_error = message
-	return {"ok": false, "code": code, "error": message}
+func _profile_data_dir(profile_id: String) -> String:
+	return "user://games/CB/NXCraft/profiles".path_join(profile_id)
