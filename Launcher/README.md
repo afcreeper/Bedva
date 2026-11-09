@@ -5,17 +5,28 @@ The Android-facing Godot application for CBLoader.
 ## Current prototype
 
 - Home, Mods, Settings, and Logs screens.
-- Imports `.cbmod` ZIP packages.
-- Reads and validates a root-level `manifest.json`.
+- Imports `.cbmod` ZIP packages and validates a root-level `manifest.json`.
 - Stores imported packages in the app's `user://mods` directory.
-- Remembers each mod's enabled/disabled preference (this does not activate the mod yet).
-- Displays installed mod information and launcher logs.
+- Remembers enabled/disabled preferences; this alone does not activate a mod.
+- Home screen includes actions to launch Minecraft Bedrock and hand an existing `.mcpack` / `.mcaddon` file to Minecraft through the Android bridge.
 
-The current file picker is a prototype. Android shared-file import still needs a native Storage Access Framework (SAF) bridge; test package import in the Godot editor/desktop build first.
+## Android bridge setup
 
-## .cbmod package format
+The Godot plugin descriptor is at `android/plugins/CBLoaderBridge.gdap`.
 
-A `.cbmod` file is a ZIP archive. Its root must contain `manifest.json`.
+Build the Android library using the instructions in [AndroidBridge](../AndroidBridge/README.md), copy `CBLoaderBridge.aar` beside the descriptor, and enable the plugin in the Godot Android export preset. The launcher checks that the singleton exists before calling it.
+
+The current Godot FileDialog is still a prototype. A native Android Storage Access Framework picker is needed for reliable selection from Downloads and other shared storage locations.
+
+## Bedrock integration boundary
+
+The launcher can start the installed Minecraft Bedrock app and pass an already-built `.mcpack` or `.mcaddon` to Minecraft. This uses Android's normal app launch and content-URI sharing mechanisms.
+
+It does **not** inject code into Minecraft or activate arbitrary `.cm` package code. CM-to-Bedrock package translation, the CBLoader Bedrock runtime, capability adapters, and live mod activation still need implementation.
+
+## `.cbmod` package format
+
+A `.cbmod` file is a ZIP archive with a root-level `manifest.json`.
 
 Example:
 
@@ -31,7 +42,3 @@ Example:
 ```
 
 Required fields: `id`, `name`, and `version`. The ID must be lowercase and may contain letters, numbers, dots, underscores, and hyphens.
-
-## Important limitation
-
-This prototype manages package files and saves each mod's enabled preference only. It does not activate mods, execute native libraries, modify Minecraft, or provide a Bedrock runtime mod API. A real runtime requires a separately designed, documented, and permission-respecting integration layer.
