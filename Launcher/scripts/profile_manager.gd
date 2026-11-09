@@ -1,14 +1,16 @@
 extends Node
-## CBLoader-owned profile storage. Not a separate Minecraft instance yet.
+## Creates CBLoader's private games/CB directory and its .CM mod-data directory.
+## This is app-private Godot storage, not the shared Minecraft games directory.
 
-const ROOT := "user://profiles"
-const INDEX := "user://profiles/profiles.cfg"
+const ROOT := "user://games/CB"
+const CM_ROOT := "user://games/CB/.CM"
+const INDEX := "user://games/CB/config/profiles.cfg"
 const DEFAULT_ID := "default"
 var profiles: Dictionary = {}
 var active_id := DEFAULT_ID
 
 func _ready() -> void:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ROOT))
+	_ensure_app_dirs()
 	var config := ConfigFile.new()
 	if config.load(INDEX) == OK:
 		active_id = str(config.get_value("state", "active", DEFAULT_ID))
@@ -19,7 +21,7 @@ func _ready() -> void:
 		profiles[DEFAULT_ID] = {"name": "Default"}
 	if not profiles.has(active_id):
 		active_id = str(profiles.keys()[0])
-	_ensure_dirs(active_id)
+	_ensure_profile_dirs(active_id)
 	_save()
 
 func get_profiles() -> Array[Dictionary]:
@@ -36,7 +38,10 @@ func get_active_profile_name() -> String:
 	return str(profiles.get(active_id, {}).get("name", active_id))
 
 func get_active_profile_dir() -> String:
-	return ROOT.path_join(active_id)
+	return CM_ROOT.path_join("profiles").path_join(active_id)
+
+func get_mods_dir() -> String:
+	return CM_ROOT.path_join("mods")
 
 func create_profile(display_name: String) -> Dictionary:
 	var name := display_name.strip_edges()
@@ -46,7 +51,7 @@ func create_profile(display_name: String) -> Dictionary:
 	if id.is_empty() or profiles.has(id):
 		return {"ok": false, "error": "That profile name is invalid or already exists."}
 	profiles[id] = {"name": name}
-	_ensure_dirs(id)
+	_ensure_profile_dirs(id)
 	_save()
 	return {"ok": true, "id": id}
 
@@ -54,7 +59,7 @@ func select_profile(id: String) -> bool:
 	if not profiles.has(id):
 		return false
 	active_id = id
-	_ensure_dirs(id)
+	_ensure_profile_dirs(id)
 	_save()
 	return true
 
@@ -65,10 +70,21 @@ func _make_id(value: String) -> String:
 			result += c
 	return result
 
-func _ensure_dirs(id: String) -> void:
-	for folder in ["mods", "runtime-data"]:
-		var path := ROOT.path_join(id).path_join(folder)
-		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path))
+func _ensure_app_dirs() -> void:
+	for folder in [
+		ROOT.path_join("config"),
+		ROOT.path_join("cache"),
+		ROOT.path_join("logs"),
+		ROOT.path_join("runtime-data"),
+		CM_ROOT.path_join("mods"),
+		CM_ROOT.path_join("config"),
+		CM_ROOT.path_join("profiles")
+	]:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
+
+func _ensure_profile_dirs(id: String) -> void:
+	var path := CM_ROOT.path_join("profiles").path_join(id)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path))
 
 func _save() -> void:
 	var config := ConfigFile.new()
