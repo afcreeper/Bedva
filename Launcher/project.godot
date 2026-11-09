@@ -5,10 +5,13 @@ config_version=5
 
 [application]
 config/name="CBLoader"
-config/description="Android launcher interface prototype for CBLoader"
+config/description="Android launcher and .cbmod package manager prototype"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 run/main_scene="res://scenes/main.tscn"
 config/icon="res://icon.svg"
+
+[autoload]
+ModManager="*res://scripts/mod_manager.gd"
 
 [display]
 window/size/viewport_width=900
