@@ -26,13 +26,9 @@ android {
 }
 
 dependencies {
-    // Align this with the Godot version used by the Android export templates.
     implementation("org.godotengine:godot:${godotVersion}")
-    implementation("androidx.core:core:1.13.1")
 }
 
- 
-// Stage the generated Godot Android plugin AARs into the launcher's v2 addon.
 tasks.register<Copy>("stageDebugAar") {
     dependsOn("assembleDebug")
     from(layout.buildDirectory.file("outputs/aar/bridge-debug.aar"))
