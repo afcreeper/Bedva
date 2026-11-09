@@ -67,6 +67,34 @@ The final serialized schema will be versioned separately. Unknown required field
 - A mod must not assume generation callbacks run on the main thread unless the adapter explicitly guarantees it.
 - Errors must identify the mod, dimension, chunk/region context where available, and failed stage.
 
+
+### Performance architecture
+
+The preferred execution path is a compiled, immutable generation plan rather than interpreting the complete mod definition for every block or position.
+
+1. **Validate once:** parse and validate generator definitions when a world is created or its generator configuration changes, not during every chunk callback.
+2. **Compile once:** resolve identifiers, references, stage dependencies, noise graphs, and feature ordering into an immutable plan. Cache the plan by generator content hash, schema version, target edition/game version, and relevant dimension settings.
+3. **Batch work:** expose chunk-, section-, column-, or region-level operations where the target adapter supports them. Avoid a runtime boundary crossing for each individual block when a bulk operation can express the same work.
+4. **Reuse safe results:** allow bounded caches for pure noise/density samples and reusable immutable lookup data. Cache keys must include every input that affects the result, including world seed, dimension, generator version, and coordinates or region. Never share mutable chunk buffers between concurrent jobs.
+5. **Schedule by dependencies:** represent generation stages as a dependency graph. Independent work may run concurrently only when the adapter and mod callback declare it thread-safe. Preserve required ordering and deterministic output.
+6. **Commit in batches:** collect validated writes in a generation-local buffer and apply them at the stage boundary where supported. Reject out-of-stage writes and conflicting writes according to a documented deterministic rule.
+
+### Resource budgets and profiling
+
+Each adapter should publish configurable limits for callback time, memory, cache size, recursion/dependency depth, generated operations, and queued work. Budgets should be measured per mod and generation task where practical. A mod that exceeds a budget receives a structured error; the loader cancels or isolates the offending task without leaving a partially committed chunk. It must not silently skip arbitrary generation steps and report success.
+
+Adapters should provide optional diagnostics for stage duration, cache hit rate, callback count, generated-operation count, and budget failures. Profiling must be disableable or sampled so diagnostics do not become a major source of generation overhead. Performance limits are adapter- and version-specific and must appear in compatibility reports.
+
+### Safe parallelism
+
+- Generation callbacks receive immutable context snapshots and task-scoped random sources.
+- Mutable chunk state is owned by one generation task or protected by an explicit adapter-managed write phase.
+- Cross-chunk dependencies must be declared; the scheduler must not assume neighboring chunks are ready.
+- A callback that is not explicitly marked thread-safe runs through the adapter's serialized execution path.
+- Cancellation, world shutdown, and generation failure must release task resources and discard uncommitted writes.
+- Parallel and serial execution must produce equivalent results for deterministic generators.
+
+
 ## Existing worlds and generated chunks
 
 Changing a generator normally affects newly generated chunks; it does not automatically rebuild terrain that already exists.
