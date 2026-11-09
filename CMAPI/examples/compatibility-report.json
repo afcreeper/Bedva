@@ -1,0 +1,46 @@
+{
+  "format_version": 1,
+  "mod": {
+    "id": "example:sample_mod",
+    "version": "1.0.0"
+  },
+  "loader": {
+    "id": "CBLoader",
+    "version": "0.1.0",
+    "edition": "bedrock",
+    "game_version": "unknown",
+    "cm_api_version": "1.0"
+  },
+  "capabilities": [
+    {
+      "id": "blocks.custom",
+      "requested": true,
+      "requirement": "required",
+      "status": "supported",
+      "notes": []
+    },
+    {
+      "id": "world.dimensions.create",
+      "requested": true,
+      "requirement": "optional",
+      "status": "partial",
+      "notes": [
+        "The loader must list the exact dimension fields supported by the target game version."
+      ]
+    },
+    {
+      "id": "world.dimensions.edit",
+      "requested": false,
+      "requirement": "optional",
+      "status": "unsupported",
+      "notes": [
+        "Not requested by this mod."
+      ]
+    }
+  ],
+  "activation": {
+    "allowed": true,
+    "blocking_reasons": [],
+    "warnings": []
+  }
+}
