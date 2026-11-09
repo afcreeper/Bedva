@@ -1,20 +1,35 @@
 # CBLoader Launcher
 
-The Android-facing user interface for CBLoader.
+The Android-facing Godot application for CBLoader.
 
-## Planned responsibilities
+## Current prototype
 
-- Provide the main launcher screen.
-- Display installed mods and their status.
-- Import and validate `.cbmod` packages.
-- Show application logs and compatibility information.
-- Communicate with Android bridge components through an explicit, documented interface.
+- Home, Mods, Settings, and Logs screens.
+- Imports `.cbmod` ZIP packages.
+- Reads and validates a root-level `manifest.json`.
+- Stores imported packages in the app's `user://mods` directory.
+- Remembers each mod's enabled/disabled state.
+- Displays installed mod information and launcher logs.
 
-## Technology
+## .cbmod package format
 
-- Godot 4.x
-- GDScript
+A `.cbmod` file is a ZIP archive. Its root must contain `manifest.json`.
 
-The launcher UI is separate from the native integration layer. It does not load or inject code into Minecraft by itself.
+Example:
 
-The Godot project files and scenes will be added here as the launcher prototype is built.
+```json
+{
+  "id": "example.cool_mod",
+  "name": "Cool Mod",
+  "author": "Example Author",
+  "version": "1.0.0",
+  "min_cbloader_version": "0.1.0",
+  "description": "An example package."
+}
+```
+
+Required fields: `id`, `name`, and `version`. The ID must be lowercase and may contain letters, numbers, dots, underscores, and hyphens.
+
+## Important limitation
+
+This prototype manages package files and their enabled state. It does not execute native libraries, modify Minecraft, or provide a Bedrock runtime mod API. A real runtime requires a separately designed, documented, and permission-respecting integration layer.
