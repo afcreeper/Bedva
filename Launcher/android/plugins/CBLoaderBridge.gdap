@@ -1,0 +1,8 @@
+[config]
+name="CBLoaderBridge"
+binary="CBLoaderBridge.aar"
+
+[dependencies]
+remote=["androidx.core:core:1.13.1"]
+custom_maven_repos=[]
+local=[]
