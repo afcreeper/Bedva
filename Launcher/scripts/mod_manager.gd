@@ -23,6 +23,9 @@ func import_mod(path: String, allow_downgrade: bool = false) -> Dictionary:
 	if not checked.ok:
 		return _fail(checked.code, checked.error, path)
 	var manifest: Dictionary = checked.manifest
+	var uuid_owner := _find_installed_uuid(str(manifest.uuid))
+	if not uuid_owner.is_empty() and str(uuid_owner.get("id", "")) != str(manifest.id):
+		return _fail("UUID_ALREADY_USED", "UUID %s is already assigned to mod '%s'." % [manifest.uuid, uuid_owner.get("id", "unknown")], path, {"uuid": str(manifest.uuid), "existing_mod_id": str(uuid_owner.get("id", ""))})
 	var dependency_check := check_dependencies(manifest)
 	if not dependency_check.ok:
 		return _fail("DEPENDENCY_ERROR", "Dependencies are not satisfied: %s" % str(dependency_check.errors), path, {"dependency_errors": dependency_check.errors})
@@ -96,6 +99,15 @@ func check_dependencies(manifest: Dictionary) -> Dictionary:
 			errors.append("Dependency '%s' is version %s; version %s or newer is required." % [dependency_id, installed.version, required_version])
 	return {"ok": errors.is_empty(), "errors": errors}
 
+func _find_installed_uuid(uuid: String) -> Dictionary:
+	for filename in DirAccess.get_files_at(_mods_dir()):
+		if not filename.to_lower().ends_with(".cm"):
+			continue
+		var parsed := _read_manifest(_mods_dir().path_join(filename))
+		if parsed.ok and str(parsed.manifest.get("uuid", "")).to_lower() == uuid.to_lower():
+			return parsed.manifest
+	return {}
+
 func _find_installed_manifest(id: String) -> Dictionary:
 	var package_path := _mods_dir().path_join(id + ".cm")
 	if not FileAccess.file_exists(package_path):
@@ -140,6 +152,10 @@ func _read_manifest(path: String) -> Dictionary:
 	for key in ["id", "name", "version"]:
 		if not manifest.has(key) or str(manifest[key]).strip_edges().is_empty():
 			return {"ok": false, "code": "MANIFEST_FIELD_MISSING", "error": "Manifest is missing required field '%s'." % key}
+	if not manifest.has("uuid") or str(manifest.uuid).strip_edges().is_empty():
+		return {"ok": false, "code": "MANIFEST_UUID_MISSING", "error": "Manifest is missing required field 'uuid'."}
+	if not _valid_uuid(str(manifest.uuid)):
+		return {"ok": false, "code": "INVALID_MOD_UUID", "error": "UUID '%s' must use the standard 8-4-4-4-12 hexadecimal format." % manifest.uuid}
 	if not _valid_id(str(manifest.id)):
 		return {"ok": false, "code": "INVALID_MOD_ID", "error": "Mod ID '%s' must use lowercase letters, numbers, dots, underscores, or hyphens." % manifest.id}
 	if not _valid_version(str(manifest.version)):
@@ -154,6 +170,19 @@ func _valid_id(value: String) -> bool:
 	for c in value:
 		if not c in "abcdefghijklmnopqrstuvwxyz0123456789._-":
 			return false
+	return true
+
+func _valid_uuid(value: String) -> bool:
+	var parts := value.split("-")
+	if parts.size() != 5:
+		return false
+	var lengths := [8, 4, 4, 4, 12]
+	for i in range(parts.size()):
+		if parts[i].length() != lengths[i]:
+			return false
+		for c in parts[i].to_lower():
+			if not c in "0123456789abcdef":
+				return false
 	return true
 
 func _valid_version(value: String) -> bool:
