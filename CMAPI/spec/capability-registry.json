@@ -2,28 +2,152 @@
   "registry_version": 1,
   "status": "draft",
   "capabilities": [
-    {"id": "blocks.custom", "area": "blocks", "permission": null},
-    {"id": "blocks.behavior.custom", "area": "blocks", "permission": null},
-    {"id": "items.custom", "area": "items", "permission": null},
-    {"id": "entities.custom", "area": "entities", "permission": null},
-    {"id": "entities.ai.custom", "area": "entities", "permission": null},
-    {"id": "world.dimensions.create", "area": "world", "permission": "world.modify"},
-    {"id": "world.dimensions.edit", "area": "world", "permission": "world.modify"},
-    {"id": "world.biomes.custom", "area": "world", "permission": "world.modify"},
-    {"id": "world.generation.custom", "area": "world", "permission": "world.modify"},
-    {"id": "resources.packs.manage", "area": "resources", "permission": "resources.modify"},
-    {"id": "resources.live_reload", "area": "resources", "permission": "resources.modify"},
-    {"id": "rendering.custom", "area": "rendering", "permission": null},
-    {"id": "audio.custom", "area": "audio", "permission": null},
-    {"id": "ui.custom", "area": "ui", "permission": null},
-    {"id": "events.world", "area": "events", "permission": null},
-    {"id": "network.http", "area": "network", "permission": "network.access"},
-    {"id": "network.websocket", "area": "network", "permission": "network.access"},
-    {"id": "network.download", "area": "network", "permission": "network.download"},
-    {"id": "network.online_services", "area": "network", "permission": "network.access"},
-    {"id": "multiplayer.sync", "area": "multiplayer", "permission": "multiplayer.network"}
+    {
+      "id": "blocks.custom",
+      "area": "blocks",
+      "permission": null
+    },
+    {
+      "id": "blocks.behavior.custom",
+      "area": "blocks",
+      "permission": null
+    },
+    {
+      "id": "items.custom",
+      "area": "items",
+      "permission": null
+    },
+    {
+      "id": "entities.custom",
+      "area": "entities",
+      "permission": null
+    },
+    {
+      "id": "entities.ai.custom",
+      "area": "entities",
+      "permission": null
+    },
+    {
+      "id": "world.dimensions.create",
+      "area": "world",
+      "permission": "world.modify"
+    },
+    {
+      "id": "world.dimensions.edit",
+      "area": "world",
+      "permission": "world.modify"
+    },
+    {
+      "id": "world.biomes.custom",
+      "area": "world",
+      "permission": "world.modify"
+    },
+    {
+      "id": "world.generation.custom",
+      "area": "world",
+      "permission": "world.modify"
+    },
+    {
+      "id": "resources.packs.manage",
+      "area": "resources",
+      "permission": "resources.modify"
+    },
+    {
+      "id": "resources.live_reload",
+      "area": "resources",
+      "permission": "resources.modify"
+    },
+    {
+      "id": "rendering.custom",
+      "area": "rendering",
+      "permission": null
+    },
+    {
+      "id": "audio.custom",
+      "area": "audio",
+      "permission": null
+    },
+    {
+      "id": "ui.custom",
+      "area": "ui",
+      "permission": null
+    },
+    {
+      "id": "events.world",
+      "area": "events",
+      "permission": null
+    },
+    {
+      "id": "network.http",
+      "area": "network",
+      "permission": "network.access"
+    },
+    {
+      "id": "network.websocket",
+      "area": "network",
+      "permission": "network.access"
+    },
+    {
+      "id": "network.download",
+      "area": "network",
+      "permission": "network.download"
+    },
+    {
+      "id": "network.online_services",
+      "area": "network",
+      "permission": "network.access"
+    },
+    {
+      "id": "multiplayer.sync",
+      "area": "multiplayer",
+      "permission": "multiplayer.network"
+    },
+    {
+      "id": "world.generation.noise",
+      "area": "world-generation",
+      "permission": "world.modify"
+    },
+    {
+      "id": "world.generation.surface_rules",
+      "area": "world-generation",
+      "permission": "world.modify"
+    },
+    {
+      "id": "world.generation.biome_placement",
+      "area": "world-generation",
+      "permission": "world.modify"
+    },
+    {
+      "id": "world.generation.structures",
+      "area": "world-generation",
+      "permission": "world.modify"
+    },
+    {
+      "id": "world.generation.features",
+      "area": "world-generation",
+      "permission": "world.modify"
+    },
+    {
+      "id": "world.generation.chunk_events",
+      "area": "world-generation",
+      "permission": "world.modify"
+    },
+    {
+      "id": "world.generation.chunk_data.read",
+      "area": "world-generation",
+      "permission": "world.read"
+    },
+    {
+      "id": "world.generation.chunk_data.modify",
+      "area": "world-generation",
+      "permission": "world.modify"
+    }
   ],
-  "support_status_values": ["supported", "partial", "unsupported"],
+  "support_status_values": [
+    "supported",
+    "partial",
+    "unsupported"
+  ],
   "notes": [
     "Registry entries describe planned API capabilities, not implemented support.",
     "Loaders must report support per edition, game version, loader version, and sub-feature.",
