@@ -143,10 +143,10 @@ func _launch_minecraft() -> void:
 		page_description.text = "Android bridge is not installed in this build. Export with CBLoaderBridge enabled."
 		return
 	var bridge = Engine.get_singleton("CBLoaderBridge")
-	if not bridge.is_minecraft_installed():
+	if not bridge.isMinecraftInstalled():
 		page_description.text = "Minecraft Bedrock was not found on this device."
 		return
-	if not bridge.launch_minecraft():
+	if not bridge.launchMinecraft():
 		page_description.text = "Could not start Minecraft. Check that it is installed."
 		return
 	page_description.text = "Launching Minecraft Bedrock..."
@@ -158,8 +158,8 @@ func _on_bedrock_pack_selected(path: String) -> void:
 		return
 	var bridge = Engine.get_singleton("CBLoaderBridge")
 	var absolute_path := ProjectSettings.globalize_path(path)
-	if not bridge.open_bedrock_pack(absolute_path):
-		page_description.text = "Could not hand off this pack. It must be a readable .mcpack/.mcaddon inside CBLoader's private app storage, and Minecraft must be installed."
+	if not bridge.openBedrockPack(absolute_path):
+		page_description.text = "Could not hand off this pack. It must be a readable .mcpack/.mcaddon file, and Minecraft must be installed."
 		return
 	page_description.text = "Opening the Bedrock add-on with Minecraft..."
 
