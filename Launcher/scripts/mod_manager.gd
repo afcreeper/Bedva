@@ -1,138 +1,108 @@
 extends Node
-## Handles .cbmod package discovery, validation, storage, and enable state.
-## Native code inside packages is deliberately not executed by this manager.
-
-const MODS_DIR := "user://mods"
-const ENABLED_FILE := "user://mods/enabled.cfg"
-const MANIFEST_NAME := "manifest.json"
-
+## Profile-scoped .cbmod package manager. It validates metadata and stores packages unchanged.
+const MANIFEST := "manifest.json"
 var _logs: Array[String] = []
 
-
 func _ready() -> void:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(MODS_DIR))
-	_log("CBLoader mod manager started.")
+	_ensure_dirs()
+	_log("Profile-aware mod manager started.")
 
+func _mods_dir() -> String:
+	return ProfileManager.get_active_profile_dir().path_join("mods")
 
-func import_mod(source_path: String) -> Dictionary:
-	if source_path.get_extension().to_lower() != "cbmod":
+func _enabled_file() -> String:
+	return ProfileManager.get_active_profile_dir().path_join("enabled.cfg")
+
+func _ensure_dirs() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_mods_dir()))
+
+func import_mod(path: String) -> Dictionary:
+	if path.get_extension().to_lower() != "cbmod":
 		return _fail("Only .cbmod packages are supported.")
-
-	var manifest_result := _read_manifest(source_path)
-	if not manifest_result.ok:
-		return _fail(manifest_result.error)
-
-	var manifest: Dictionary = manifest_result.manifest
-	var mod_id := str(manifest.id)
-	var destination := MODS_DIR.path_join(mod_id + ".cbmod")
-	var source := FileAccess.open(source_path, FileAccess.READ)
+	var checked := _read_manifest(path)
+	if not checked.ok:
+		return _fail(checked.error)
+	var manifest: Dictionary = checked.manifest
+	var source := FileAccess.open(path, FileAccess.READ)
 	if source == null:
-		return _fail("Could not read the selected package.")
-
-	var package_bytes := source.get_buffer(source.get_length())
+		return _fail("Could not read selected package.")
+	var bytes := source.get_buffer(source.get_length())
 	source.close()
-
-	var output := FileAccess.open(destination, FileAccess.WRITE)
+	var output := FileAccess.open(_mods_dir().path_join(str(manifest.id) + ".cbmod"), FileAccess.WRITE)
 	if output == null:
-		return _fail("Could not save the package in CBLoader storage.")
-	output.store_buffer(package_bytes)
+		return _fail("Could not save package in active profile.")
+	output.store_buffer(bytes)
 	output.close()
-
-	_log("Imported %s (%s)." % [manifest.get("name", mod_id), mod_id])
+	_log("Imported %s into profile %s." % [manifest.get("name", manifest.id), ProfileManager.get_active_profile_id()])
 	return {"ok": true, "manifest": manifest}
 
-
 func get_installed_mods() -> Array[Dictionary]:
+	_ensure_dirs()
 	var result: Array[Dictionary] = []
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(MODS_DIR))
-
-	for file_name in DirAccess.get_files_at(MODS_DIR):
-		if not file_name.to_lower().ends_with(".cbmod"):
+	for filename in DirAccess.get_files_at(_mods_dir()):
+		if not filename.to_lower().ends_with(".cbmod"):
 			continue
-		var package_path := MODS_DIR.path_join(file_name)
-		var parsed := _read_manifest(package_path)
+		var parsed := _read_manifest(_mods_dir().path_join(filename))
 		if not parsed.ok:
-			_log("Skipped invalid package %s: %s" % [file_name, parsed.error])
+			_log("Skipped invalid package %s: %s" % [filename, parsed.error])
 			continue
 		var manifest: Dictionary = parsed.manifest
 		manifest["enabled"] = is_enabled(str(manifest.id))
-		manifest["file_name"] = file_name
 		result.append(manifest)
-
-	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return str(a.get("name", a.get("id", ""))).to_lower() < str(b.get("name", b.get("id", ""))).to_lower()
-	)
+	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("name", a.get("id", ""))).to_lower() < str(b.get("name", b.get("id", ""))).to_lower())
 	return result
 
-
-func set_enabled(mod_id: String, enabled: bool) -> bool:
+func set_enabled(id: String, enabled: bool) -> bool:
 	var config := ConfigFile.new()
-	config.load(ENABLED_FILE)
-	config.set_value("mods", mod_id, enabled)
-	var error := config.save(ENABLED_FILE)
-	if error != OK:
-		_log("Could not save enabled state for %s." % mod_id)
+	config.load(_enabled_file())
+	config.set_value("mods", id, enabled)
+	if config.save(_enabled_file()) != OK:
+		_log("Could not save enabled state for %s." % id)
 		return false
-	_log("%s %s." % ["Enabled" if enabled else "Disabled", mod_id])
+	_log("%s %s in profile %s." % ["Enabled" if enabled else "Disabled", id, ProfileManager.get_active_profile_id()])
 	return true
 
-
-func is_enabled(mod_id: String) -> bool:
+func is_enabled(id: String) -> bool:
 	var config := ConfigFile.new()
-	config.load(ENABLED_FILE)
-	return config.get_value("mods", mod_id, false) == true
-
+	config.load(_enabled_file())
+	return config.get_value("mods", id, false) == true
 
 func get_logs() -> Array[String]:
 	return _logs.duplicate()
 
-
-func _read_manifest(package_path: String) -> Dictionary:
+func _read_manifest(path: String) -> Dictionary:
 	var reader := ZIPReader.new()
-	var open_error := reader.open(package_path)
-	if open_error != OK:
+	if reader.open(path) != OK:
 		return {"ok": false, "error": "Package is not a readable ZIP archive."}
-
-	var files := reader.get_files()
-	if not files.has(MANIFEST_NAME):
+	if not reader.get_files().has(MANIFEST):
 		reader.close()
 		return {"ok": false, "error": "Package is missing root-level manifest.json."}
-
-	var manifest_bytes := reader.read_file(MANIFEST_NAME)
+	var bytes := reader.read_file(MANIFEST)
 	reader.close()
-	var parsed: Variant = JSON.parse_string(manifest_bytes.get_string_from_utf8())
+	var parsed: Variant = JSON.parse_string(bytes.get_string_from_utf8())
 	if not parsed is Dictionary:
 		return {"ok": false, "error": "manifest.json must contain a JSON object."}
-
 	var manifest: Dictionary = parsed
-	for required_key in ["id", "name", "version"]:
-		if not manifest.has(required_key) or str(manifest[required_key]).strip_edges().is_empty():
-			return {"ok": false, "error": "Manifest is missing required field: %s." % required_key}
-
-	var mod_id := str(manifest.id)
-	if not _is_valid_id(mod_id):
+	for key in ["id", "name", "version"]:
+		if not manifest.has(key) or str(manifest[key]).strip_edges().is_empty():
+			return {"ok": false, "error": "Manifest is missing required field: %s." % key}
+	if not _valid_id(str(manifest.id)):
 		return {"ok": false, "error": "Mod id may contain only lowercase letters, numbers, dots, underscores, and hyphens."}
-
-
 	return {"ok": true, "manifest": manifest}
 
-
-func _is_valid_id(value: String) -> bool:
+func _valid_id(value: String) -> bool:
 	if value.is_empty() or value != value.to_lower():
 		return false
-	for character in value:
-		if not (character in "abcdefghijklmnopqrstuvwxyz0123456789._-"):
+	for c in value:
+		if not c in "abcdefghijklmnopqrstuvwxyz0123456789._-":
 			return false
 	return true
-
 
 func _fail(message: String) -> Dictionary:
 	_log("Error: " + message)
 	return {"ok": false, "error": message}
 
-
 func _log(message: String) -> void:
-	var timestamp := Time.get_datetime_string_from_system()
-	_logs.append("[%s] %s" % [timestamp, message])
+	_logs.append("[%s] %s" % [Time.get_datetime_string_from_system(), message])
 	if _logs.size() > 200:
 		_logs.pop_front()
