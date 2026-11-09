@@ -9,6 +9,12 @@ Android platform bridge for the CBLoader Godot launcher.
 
 The bridge intentionally does not launch the original Minecraft app, hand .mcpack / .mcaddon files to it, inject into its process, patch memory, or bypass Android/Minecraft security.
 
+## Storage layout
+
+The launcher currently creates games/CB/ and games/CB/.CM/ beneath Godot's app-private user:// data root. This includes CBLoader-owned config, cache, logs, runtime-data, .CM/mods, .CM/config, and profile preference folders.
+
+This is deliberately app-private storage. It is not the shared /storage/emulated/0/games/CB/ directory. Access to shared storage would need a user-selected directory through Android's Storage Access Framework; the bridge does not implement that picker yet.
+
 ## Separate-instance direction
 
 CBLoader is moving toward a separate-instance architecture with its own game profile and data location. The current profile manager creates CBLoader-owned data directories, but that alone does not create or launch a separate Minecraft instance.
