@@ -15,6 +15,7 @@ The Android-facing Godot application for CBLoader.
 The launcher creates this layout under Godot's app-private user data directory:
 
     games/CB/
+    ├── CBLoader.cfg
     ├── config/
     │   └── profiles.cfg
     ├── cache/
