@@ -82,6 +82,12 @@ This is an illustrative API proposal, not working integration code. The actual i
 5. Investigate live texture-pack switching and main-menu UI integration separately.
 6. Add the second platform only after the first adapter's boundaries are understood.
 
-## Current status
+## Bridge implementation status
 
-Architecture planning only. No Minecraft runtime bridge, APK/EXE integration, live pack switching, or main-menu injection is implemented yet.
+The first platform-neutral bridge core now exists under `bridge/`:
+
+- Adapter and capability contracts are defined.
+- The bridge initializes an adapter, reports game/platform information, validates operations, and rejects unsupported capabilities.
+- A mock adapter is available for tests; it records requests but does not connect to Minecraft.
+
+There is still **no live Minecraft connection**. Android and Windows adapters, OreUI integration, live resource-pack switching, and main-menu integration remain unimplemented. The next milestone is to select one target platform and verify an integration approach for a specific Minecraft build.
