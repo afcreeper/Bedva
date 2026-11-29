@@ -4,8 +4,11 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.database.Cursor
 import android.net.Uri
 import android.os.Build
+import android.provider.OpenableColumns
+import java.io.FileNotFoundException
 
 /**
  * Native Android adapter for CBLoader's first supported game integration:
@@ -31,6 +34,7 @@ class AndroidMinecraftAdapter(context: Context) {
         data object HandoffStarted : ImportResult
         data object MinecraftNotInstalled : ImportResult
         data object InvalidContentUri : ImportResult
+        data object InvalidFileType : ImportResult
         data object FileNotReadable : ImportResult
         data object NoImportHandler : ImportResult
         data class LaunchFailed(val reason: String) : ImportResult
@@ -65,18 +69,28 @@ class AndroidMinecraftAdapter(context: Context) {
         )
     }
 
+    /** Build an intent for a user-visible Android file picker. */
+    fun createResourcePackPickerIntent(): Intent =
+        Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+        }
+
     /**
-     * Opens the supplied content:// URI with Minecraft.
+     * Opens a selected .mcpack content URI with Minecraft.
      *
-     * Obtain the URI through Android's Storage Access Framework or the app's
-     * FileProvider. Call only after the user explicitly chooses Import.
-     *
-     * HandoffStarted means Android launched the handoff, not that Minecraft
-     * successfully imported the pack.
+     * Call only after the user explicitly chooses Import. HandoffStarted means
+     * Android launched Minecraft; it does not prove the pack imported.
      */
     fun openResourcePack(contentUri: Uri): ImportResult {
         if (findMinecraft() == null) return ImportResult.MinecraftNotInstalled
         if (contentUri.scheme != "content") return ImportResult.InvalidContentUri
+
+        val displayName = queryDisplayName(contentUri)
+            ?: return ImportResult.FileNotReadable
+        if (!displayName.endsWith(".mcpack", ignoreCase = true)) {
+            return ImportResult.InvalidFileType
+        }
 
         try {
             val descriptor = appContext.contentResolver
@@ -85,7 +99,7 @@ class AndroidMinecraftAdapter(context: Context) {
             descriptor.use { }
         } catch (_: SecurityException) {
             return ImportResult.FileNotReadable
-        } catch (_: java.io.FileNotFoundException) {
+        } catch (_: FileNotFoundException) {
             return ImportResult.FileNotReadable
         }
 
@@ -107,6 +121,29 @@ class AndroidMinecraftAdapter(context: Context) {
             ImportResult.NoImportHandler
         } catch (error: SecurityException) {
             ImportResult.LaunchFailed(error.message ?: "Android denied the launch.")
+        }
+    }
+
+    private fun queryDisplayName(uri: Uri): String? {
+        var cursor: Cursor? = null
+        return try {
+            cursor = appContext.contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.DISPLAY_NAME),
+                null,
+                null,
+                null,
+            )
+            if (cursor != null && cursor.moveToFirst()) {
+                val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (index >= 0) cursor.getString(index) else null
+            } else {
+                null
+            }
+        } catch (_: SecurityException) {
+            null
+        } finally {
+            cursor?.close()
         }
     }
 }
