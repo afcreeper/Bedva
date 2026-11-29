@@ -4,7 +4,8 @@ export type Capability =
   | "ui.custom_screens"
   | "ui.main_menu_extension"
   | "ui.oreui_customization"
-  | "resource_packs.mid_game_switch";
+  | "resource_packs.mid_game_switch"
+  | "packages.import_handoff";
 
 export interface GameInfo {
   edition: "bedrock";
@@ -15,18 +16,10 @@ export interface GameInfo {
 
 export type BridgeOperation =
   | { type: "ui.openScreen"; screenId: string }
-  | {
-      type: "ui.registerMainMenuItem";
-      id: string;
-      label: string;
-      screenId: string;
-    }
-  | {
-      type: "ui.customizeOreUI";
-      target: "inventory" | "settings" | "pause" | "main_menu";
-      themeId: string;
-    }
-  | { type: "resourcePacks.switchMidGame"; packId: string };
+  | { type: "ui.registerMainMenuItem"; id: string; label: string; screenId: string }
+  | { type: "ui.customizeOreUI"; target: "inventory" | "settings" | "pause" | "main_menu"; themeId: string }
+  | { type: "resourcePacks.switchMidGame"; packId: string }
+  | { type: "packages.importResourcePack"; contentUri: string; fileName: string };
 
 export interface BridgeAdapter {
   readonly platform: Platform;
