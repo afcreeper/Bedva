@@ -90,7 +90,7 @@ export class MinecraftBridge {
         if (nonEmpty(operation.packId)) return;
         break;
       case "packages.importResourcePack":
-        if (nonEmpty(operation.fileName) && operation.contentUri.startsWith("content://")) return;
+        if (nonEmpty(operation.fileName) && nonEmpty(operation.contentUri) && operation.contentUri.startsWith("content://")) return;
         break;
       default: {
         const exhaustive: never = operation;
