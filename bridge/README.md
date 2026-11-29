@@ -1,49 +1,39 @@
 # CBLoader Minecraft Bridge
 
-The bridge is the boundary between CBLoader's runtime and a platform-specific
-Minecraft: Bedrock integration.
+The bridge is the boundary between CBLoader's runtime and platform-specific Minecraft: Bedrock integration.
 
 ## Current implementation
 
-The first bridge layer is platform-neutral TypeScript:
-
 - `src/contracts.ts` defines adapter, capability, game-info, and operation contracts.
-- `src/bridge.ts` provides initialization, capability checks, request validation,
-  and consistent bridge errors.
-- `src/mock-adapter.ts` is a test adapter that records calls without contacting
-  Minecraft.
+- `src/bridge.ts` validates requests and rejects operations whose capabilities are unavailable.
+- `src/mock-adapter.ts` records test calls without contacting Minecraft.
+- `src/android-adapter.ts` adapts the runtime to native Android host methods.
+- The native Kotlin implementation lives in `../android-adapter/`.
 
-## Important limitation
+## Android capability currently implemented
 
-**This is not a live Minecraft connection yet.** The mock adapter is only for
-testing CBLoader's bridge logic. It must never be presented as proof that a
-Minecraft feature was changed.
+| Operation | Capability | Status |
+| --- | --- | --- |
+| Import a user-selected Minecraft resource pack | `packages.import_handoff` | Native handoff implemented; device testing pending |
+| Open custom screens | `ui.custom_screens` | Not implemented |
+| Add a main-menu item | `ui.main_menu_extension` | Not implemented |
+| Customize OreUI | `ui.oreui_customization` | Not implemented |
+| Switch a pack mid-game | `resource_packs.mid_game_switch` | Not implemented |
 
-Real integrations require separate adapters:
+The Android host exposes `getMinecraftVersion()` and `openResourcePack(contentUri)`. The Kotlin adapter implements the Android-side behavior. The eventual app must connect those methods to the TypeScript runtime using its chosen native bridge.
 
-- Android: investigate a supported app/runtime integration and the exact
-  Minecraft build and Android version.
-- Windows: investigate a supported process/runtime integration and the exact
-  Minecraft build.
+## Important limitations
 
-No adapter should silently patch unknown game builds. A capability is exposed
-only after the platform adapter has verified that it can perform that operation.
+The import operation hands a valid Minecraft `.mcpack` file to the Minecraft app. Minecraft itself performs the import. A successful Android launch is not proof that the pack imported successfully.
 
-## Initial capability contract
+CBLoader's `.cpack` format is separate from Minecraft's `.mcpack` format. A validated/exported Minecraft-compatible pack is required before using the import handoff.
 
-| Operation | Required capability |
-| --- | --- |
-| Open a custom screen | `ui.custom_screens` |
-| Add a main-menu item | `ui.main_menu_extension` |
-| Customize an OreUI surface | `ui.oreui_customization` |
-| Switch a resource pack mid-game | `resource_packs.mid_game_switch` |
+This adapter does not attach to Minecraft's process, alter game memory, replace OreUI, inject menu items, or switch packs while a world is running.
 
-These are CBLoader capability names, not claims that Minecraft currently
-provides these APIs. A real adapter must implement and verify each capability.
+## Next steps
 
-## Next step
-
-Choose the first target platform (Android or Windows), then build and test its
-adapter independently against a specific Minecraft version. Until then, the
-bridge core will correctly report unsupported capabilities instead of faking
-success.
+1. Connect the Kotlin methods to the Android app's native host bridge.
+2. Build the Android module and fix any SDK/toolchain issues.
+3. Test import handoff on a device with the target Bedrock version.
+4. Add an explicit import result/UX flow without claiming success until Minecraft confirms it.
+5. Investigate other capabilities separately and expose them only after a verified implementation exists.
