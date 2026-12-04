@@ -92,7 +92,7 @@ public final class BedrockResourceDefinitionInterpreter {
 
         return new Result(definitions, textureAliases, geometries,
                 renderControllerResult.getControllers(), entityResult.getEntities(),
-                animationResult.getAnimations(), animationControllerResult.getControllers(), diagnostics);
+                animationResult.getAnimations(), animationControllerResult.getControllers(), languageResult, diagnostics);
     }
 
     private static DefinitionType classify(String path) {
@@ -226,7 +226,9 @@ public final class BedrockResourceDefinitionInterpreter {
                 List<BedrockGeometryInterpreter.Geometry> geometries,
                 List<BedrockRenderControllerInterpreter.RenderController> renderControllers,
                 List<BedrockEntityDefinitionInterpreter.EntityDefinition> entities,
-                List<BedrockAnimationInterpreter.Animation> animations,\n                List<BedrockAnimationControllerInterpreter.AnimationController> animationControllers,\n                List<String> diagnostics) {
+                List<BedrockAnimationInterpreter.Animation> animations,
+                List<BedrockAnimationControllerInterpreter.AnimationController> animationControllers,
+                BedrockLanguageInterpreter.Result languages, List<String> diagnostics) {
             this.definitions = Collections.unmodifiableMap(new LinkedHashMap<String, Definition>(definitions));
             this.textureAliases = Collections.unmodifiableMap(new LinkedHashMap<String, String>(textureAliases));
             this.geometries = Collections.unmodifiableList(new ArrayList<BedrockGeometryInterpreter.Geometry>(geometries));
