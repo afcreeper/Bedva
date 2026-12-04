@@ -61,5 +61,5 @@ This is the direction BEDVA should take: interpret Bedrock files natively, then 
 
 This mount is only the first runtime layer. It does not yet execute Bedrock Script API JavaScript, implement Bedrock entity components, or connect pack content to Minecraft rendering and gameplay. Those require Bedrock format interpreters and version-specific Minecraft Java adapters.
 
-These are foundations, not a completed runtime integration. The loader still needs to create and wire the scanner and translator into the BEDVA launch process, scan the user's configured add-on/resource-pack locations, and apply generated Java packs to Minecraft.
+These are foundations, not a completed runtime integration. The loader still needs to wire native pack mounts into the BEDVA launch process, interpret Bedrock resource and behavior definitions, execute supported Bedrock scripts, and connect those systems to each supported Minecraft Java version.
 ```
