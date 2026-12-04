@@ -60,6 +60,8 @@ The core now includes `AddonImportService` for the planned main-menu **Add Add-o
 
 The visible Minecraft main-menu button and native file-picker screen are not yet wired: those require the still-planned Minecraft-version client adapter. This commit provides the safe import operation for that UI to call; it does not claim that the button is already visible in-game.
 
+The platform-neutral `MainMenuAddonImportButton` action now defines the stable button ID (`bedva:add_addons`), visible label (`Add Add-ons`), accepted file extensions, and a result object for imported, cancelled, or failed selections. A version-specific client adapter can use this contract to render the button and show the result message. The button is not yet rendered by Minecraft itself because that client adapter is not implemented.
+
 ## Native Bedrock behavior-pack interpreter
 
 `BedrockBehaviorPackInterpreter` reads common gameplay definition families from a mounted Bedrock pack: loot tables, recipes, spawn rules, trading definitions, item definitions, and block definitions. It preserves each JSON definition, records its source path and category, and extracts identifiers from item/block descriptions when available. It also exposes typed entity definitions and a typed index of their components, component groups, and event response entries through `BedrockEntityBehaviorInterpreter`. Input is bounded (4 MiB per JSON file and 5,000 indexed definition files), and malformed files are reported through diagnostics.
