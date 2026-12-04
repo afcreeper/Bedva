@@ -64,7 +64,10 @@ public final class BedrockBehaviorPackInterpreter {
         BedrockEntityDefinitionInterpreter.Result entities =
                 new BedrockEntityDefinitionInterpreter().interpret(pack);
         diagnostics.addAll(entities.getDiagnostics());
-        return new Result(definitions, entities.getEntities(), diagnostics);
+        BedrockEntityBehaviorInterpreter.Result entityBehaviors =
+                new BedrockEntityBehaviorInterpreter().interpret(entities.getEntities());
+        diagnostics.addAll(entityBehaviors.getDiagnostics());
+        return new Result(definitions, entities.getEntities(), entityBehaviors, diagnostics);
     }
 
     private static DefinitionType classify(String path) {
@@ -148,21 +151,26 @@ public final class BedrockBehaviorPackInterpreter {
     public static final class Result {
         private final Map<String, Definition> definitions;
         private final List<BedrockEntityDefinitionInterpreter.EntityDefinition> entities;
+        private final BedrockEntityBehaviorInterpreter.Result entityBehaviors;
         private final List<String> diagnostics;
 
         private Result(Map<String, Definition> definitions,
                 List<BedrockEntityDefinitionInterpreter.EntityDefinition> entities,
-                List<String> diagnostics) {
+                BedrockEntityBehaviorInterpreter.Result entityBehaviors, List<String> diagnostics) {
             this.definitions = Collections.unmodifiableMap(
                     new LinkedHashMap<String, Definition>(definitions));
             this.entities = Collections.unmodifiableList(
                     new ArrayList<BedrockEntityDefinitionInterpreter.EntityDefinition>(entities));
+            this.entityBehaviors = entityBehaviors;
             this.diagnostics = Collections.unmodifiableList(new ArrayList<String>(diagnostics));
         }
 
         public Map<String, Definition> getDefinitions() { return definitions; }
         public List<BedrockEntityDefinitionInterpreter.EntityDefinition> getEntities() {
             return entities;
+        }
+        public BedrockEntityBehaviorInterpreter.Result getEntityBehaviors() {
+            return entityBehaviors;
         }
         public List<String> getDiagnostics() { return diagnostics; }
         public int getDefinitionCount() { return definitions.size(); }
