@@ -15,7 +15,7 @@ BEDVA is at the foundation stage. The repository contains an initial public Java
 - Inspect and import Bedrock `.mcpack` and `.mcaddon` archives.
 - Discover Bedrock resource packs and read their `manifest.json` metadata.
 - Understand Bedrock behavior-pack manifests.
-- Translate supported resource assets and behavior features into Java-compatible equivalents.
+- Interpret Bedrock resource and behavior-pack formats directly through BEDVA's runtime, rather than converting packs into Java resource packs.
 - Provide a stable Java API for BEDVA extensions and mods.
 - Support multiple Minecraft versions through version-specific integration modules.
 
@@ -53,31 +53,13 @@ BEDVA Core includes `BedrockResourcePackScanner`. Create it with the resource-pa
 
 The scanner reads the manifest header (name, description, UUID, and three-part version) and returns immutable `ResourcePackInfo` entries. It does not extract archives, modify pack files, or translate assets. Malformed packs are skipped; inspect `getScanErrors()` for diagnostics. Manifest reads are limited to 1 MiB.
 
-## Texture translation (initial implementation)
+## Native Bedrock pack access (initial runtime foundation)
 
-`BedrockTextureTranslator` converts common Bedrock PNG texture paths into a Java resource-pack ZIP. It accepts either an unpacked resource-pack directory or a `.mcpack` archive and writes a Java `pack.mcmeta` file using the pack-format number supplied by the caller.
+**BedrockPackMount** opens an unpacked Bedrock resource-pack directory or a .mcpack archive and provides read-only access to its original files. It lists pack paths and opens individual files without extracting or rewriting the package.
 
-Example:
+This is the direction BEDVA should take: interpret Bedrock files natively, then connect their meaning to Minecraft Java through BEDVA's own runtime. The existing texture translator is an experimental utility, not the intended compatibility architecture.
 
-```java
-Path bedrockPack = gameDirectory.resolve("resource_packs/MyPack.mcpack");
-Path javaPack = gameDirectory.resolve("resourcepacks/MyPack-converted.zip");
-
-// Use the pack-format number matching the Minecraft Java version being targeted.
-BedrockTextureTranslator translator = new BedrockTextureTranslator();
-BedrockTextureTranslator.TranslationReport report =
-        translator.translate(bedrockPack, javaPack, targetPackFormat);
-
-System.out.println("Converted: " + report.getConvertedCount());
-System.out.println("Skipped: " + report.getSkippedCount());
-for (String skipped : report.getSkippedTextures()) {
-    System.out.println("Skipped texture: " + skipped);
-}
-```
-
-The translator also reads common `texture_data` aliases from `textures/terrain_texture.json` and `textures/item_texture.json`. When an alias points to an existing PNG, BEDVA writes an additional Java block- or item-texture path for that alias. For arrays of texture paths, the first usable string is selected. Invalid JSON, missing source images, and unsafe aliases are reported as skipped entries. This makes the image addressable by a Java resource location; it does not infer blockstates, item models, or rendering rules from the Bedrock metadata.\n\nThe initial path mappings include Bedrock `textures/blocks` to Java `textures/block`, `textures/items` to `textures/item`, and common entity, environment, GUI, particle, painting, map, miscellaneous, and armor texture folders. PNG bytes are copied without altering image pixels. The translator applies per-file, total-size, and file-count limits and reports unsupported paths, formats, and collisions.
-
-**Compatibility limitation:** this is a generic PNG path mapper, not a complete Bedrock-to-Java renderer. It does not yet translate `terrain_texture.json` or `item_texture.json` aliases, blockstate/model definitions, animation metadata, texture atlases, entity geometry, materials, shaders, or Bedrock-specific render behavior. A texture may therefore be present in the generated Java pack without being referenced by the correct Java model or asset definition. Additional mapping rules and version-specific pack metadata will be needed for broad compatibility.
+This mount is only the first runtime layer. It does not yet execute Bedrock Script API JavaScript, implement Bedrock entity components, or connect pack content to Minecraft rendering and gameplay. Those require Bedrock format interpreters and version-specific Minecraft Java adapters.
 
 These are foundations, not a completed runtime integration. The loader still needs to create and wire the scanner and translator into the BEDVA launch process, scan the user's configured add-on/resource-pack locations, and apply generated Java packs to Minecraft.
 ```
