@@ -31,13 +31,15 @@ The long-term architecture is version-independent where practical, with game-ver
 - `bedva-loader` — planned independent Minecraft launch and integration runtime.
 - Version adapters — planned integrations for individual Minecraft versions.
 
-## Development
+## Public API features
 
-- Language: Java
-- Build system: Gradle
-- Public API bytecode target: Java 8
-- Core runtime target: Java 21 for the current foundation; game-version adapters will use the Java version required by their Minecraft target.
+The initial API now defines:
 
-## Current API scope
+- Mod lifecycle entry points through `BedvaMod`.
+- Immutable mod metadata and dependency declarations.
+- Runtime context with game version, add-on directory, logger, event bus, and registry access.
+- Add-on package discovery types for `.mcpack` and `.mcaddon`.
+- Namespaced resource identifiers.
+- Generic event-bus and registry contracts.
 
-The initial API defines a mod lifecycle, a context supplied by BEDVA, and read-only discovery types for add-on files. It is an API contract only: the loader and add-on importer that implement these interfaces are not yet present.
+These are API contracts, not completed runtime implementations. Event dispatch, dependency resolution, registry storage, mod discovery, and add-on importing still need to be implemented by BEDVA Loader/Core. Registry types and supported content will be defined by BEDVA and its game-version adapters.

@@ -1,7 +1,9 @@
 /**
  * Public, game-version-neutral extension API for BEDVA.
  *
- * <p>Implementations of these interfaces will be provided by the BEDVA loader
- * and add-on compatibility runtime.</p>
+ * <p>The package includes mod lifecycle contracts, metadata and dependency
+ * declarations, events, namespaced identifiers, and generic registry
+ * interfaces. Implementations are supplied by the BEDVA loader and its
+ * compatibility runtime.</p>
  */
 package dev.bedva.api;

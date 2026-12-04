@@ -11,28 +11,27 @@ import java.util.logging.Logger;
  */
 public interface BedvaContext {
 
-    /**
-     * @return the BEDVA runtime version
-     */
+    /** @return the runtime version of BEDVA */
     String getBedvaVersion();
 
-    /**
-     * @return the Minecraft version currently being launched
-     */
+    /** @return the Minecraft version currently being launched */
     String getGameVersion();
 
-    /**
-     * @return the directory in which users place Bedrock add-on packages
-     */
+    /** @return the metadata belonging to the current extension */
+    ModMetadata getModMetadata();
+
+    /** @return the directory in which users place Bedrock add-on packages */
     Path getAddonDirectory();
 
-    /**
-     * @return the extension's logger
-     */
+    /** @return the extension's logger */
     Logger getLogger();
 
-    /**
-     * @return the add-on discovery service
-     */
+    /** @return the add-on discovery service */
     AddonManager getAddonManager();
+
+    /** @return the shared event bus */
+    EventBus getEventBus();
+
+    /** @return registries exposed by the active BEDVA runtime */
+    RegistryManager getRegistryManager();
 }
