@@ -53,16 +53,31 @@ BEDVA Core includes `BedrockResourcePackScanner`. Create it with the resource-pa
 
 The scanner reads the manifest header (name, description, UUID, and three-part version) and returns immutable `ResourcePackInfo` entries. It does not extract archives, modify pack files, or translate assets. Malformed packs are skipped; inspect `getScanErrors()` for diagnostics. Manifest reads are limited to 1 MiB.
 
+## Texture translation (initial implementation)
+
+`BedrockTextureTranslator` converts common Bedrock PNG texture paths into a Java resource-pack ZIP. It accepts either an unpacked resource-pack directory or a `.mcpack` archive and writes a Java `pack.mcmeta` file using the pack-format number supplied by the caller.
+
 Example:
 
 ```java
-Path packs = gameDirectory.resolve("resource_packs");
-BedrockResourcePackScanner scanner = new BedrockResourcePackScanner(packs);
+Path bedrockPack = gameDirectory.resolve("resource_packs/MyPack.mcpack");
+Path javaPack = gameDirectory.resolve("resourcepacks/MyPack-converted.zip");
 
-List<ResourcePackInfo> discovered = scanner.scan();
-for (ResourcePackInfo pack : discovered) {
-    System.out.println(pack.getName() + " " + pack.getVersion());
+// Use the pack-format number matching the Minecraft Java version being targeted.
+BedrockTextureTranslator translator = new BedrockTextureTranslator();
+BedrockTextureTranslator.TranslationReport report =
+        translator.translate(bedrockPack, javaPack, targetPackFormat);
+
+System.out.println("Converted: " + report.getConvertedCount());
+System.out.println("Skipped: " + report.getSkippedCount());
+for (String skipped : report.getSkippedTextures()) {
+    System.out.println("Skipped texture: " + skipped);
 }
 ```
 
-These are foundations, not a completed runtime integration. The loader still needs to create and wire the scanner into `BedvaContext`, scan the user's configured add-on/resource-pack locations, and implement asset compatibility and application to Minecraft.
+The initial path mappings include Bedrock `textures/blocks` to Java `textures/block`, `textures/items` to `textures/item`, and common entity, environment, GUI, particle, painting, map, miscellaneous, and armor texture folders. PNG bytes are copied without altering image pixels. The translator applies per-file, total-size, and file-count limits and reports unsupported paths, formats, and collisions.
+
+**Compatibility limitation:** this is a generic PNG path mapper, not a complete Bedrock-to-Java renderer. It does not yet translate `terrain_texture.json` or `item_texture.json` aliases, blockstate/model definitions, animation metadata, texture atlases, entity geometry, materials, shaders, or Bedrock-specific render behavior. A texture may therefore be present in the generated Java pack without being referenced by the correct Java model or asset definition. Additional mapping rules and version-specific pack metadata will be needed for broad compatibility.
+
+These are foundations, not a completed runtime integration. The loader still needs to create and wire the scanner and translator into the BEDVA launch process, scan the user's configured add-on/resource-pack locations, and apply generated Java packs to Minecraft.
+```
