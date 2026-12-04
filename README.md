@@ -64,6 +64,8 @@ The platform-neutral `MainMenuAddonImportButton` action now defines the stable b
 
 The main-menu import workflow now also has a platform-neutral `MainMenuAddonImportController`. A client adapter supplies a native file-picker implementation and result listener; pressing the button opens the picker with only the supported `.mcpack` and `.mcaddon` extensions, then routes selection, cancellation, or import failure back to the UI. The controller is an adapter boundary, not a Minecraft screen implementation.
 
+The desktop module also includes `SwingAddonFilePicker`, a Swing file chooser that disables the all-files option, permits only the supported `.mcpack` and `.mcaddon` suffixes, and returns the selected path or cancellation to the import controller. It is a reusable desktop picker implementation; the Minecraft main-menu button still requires a version-specific client adapter to instantiate and connect these pieces.
+
 ## Native Bedrock behavior-pack interpreter
 
 `BedrockBehaviorPackInterpreter` reads common gameplay definition families from a mounted Bedrock pack: loot tables, recipes, spawn rules, trading definitions, item definitions, and block definitions. It preserves each JSON definition, records its source path and category, and extracts identifiers from item/block descriptions when available. It also exposes typed entity definitions and a typed index of their components, component groups, and event response entries through `BedrockEntityBehaviorInterpreter`. Input is bounded (4 MiB per JSON file and 5,000 indexed definition files), and malformed files are reported through diagnostics.
