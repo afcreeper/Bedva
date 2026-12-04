@@ -53,6 +53,13 @@ BEDVA Core includes `BedrockResourcePackScanner`. Create it with the resource-pa
 
 The scanner reads the manifest header (name, description, UUID, and three-part version) and returns immutable `ResourcePackInfo` entries. It does not extract archives, modify pack files, or translate assets. Malformed packs are skipped; inspect `getScanErrors()` for diagnostics. Manifest reads are limited to 1 MiB.
 
+
+## Add-on import foundation
+
+The core now includes `AddonImportService` for the planned main-menu **Add Add-ons** action. A Minecraft-version UI adapter can use the service's supported extension list to configure its file picker so it offers only `.mcpack` and `.mcaddon` files, then pass the selected file to `importFile(...)`. The service copies the original package into BEDVA's active add-ons directory without unpacking or modifying it, and refuses unsupported extensions or overwriting an existing file.
+
+The visible Minecraft main-menu button and native file-picker screen are not yet wired: those require the still-planned Minecraft-version client adapter. This commit provides the safe import operation for that UI to call; it does not claim that the button is already visible in-game.
+
 ## Native Bedrock behavior-pack interpreter
 
 `BedrockBehaviorPackInterpreter` reads common gameplay definition families from a mounted Bedrock pack: loot tables, recipes, spawn rules, trading definitions, item definitions, and block definitions. It preserves each JSON definition, records its source path and category, and extracts identifiers from item/block descriptions when available. It also exposes typed entity definitions and a typed index of their components, component groups, and event response entries through `BedrockEntityBehaviorInterpreter`. Input is bounded (4 MiB per JSON file and 5,000 indexed definition files), and malformed files are reported through diagnostics.
