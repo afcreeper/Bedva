@@ -44,6 +44,25 @@ The API currently defines:
 - Namespaced resource identifiers.
 - Generic event-bus and registry contracts.
 
-The resource-pack API describes discovered pack metadata and source paths. It does not yet parse packs at runtime, translate assets, or apply them to Minecraft.
+## Resource-pack discovery
 
-These are API contracts, not completed runtime implementations. Event dispatch, dependency resolution, registry storage, mod discovery, add-on importing, resource-pack scanning, and compatibility translation still need to be implemented by BEDVA Loader/Core. Registry types and supported content will be defined by BEDVA and its game-version adapters.
+BEDVA Core includes `BedrockResourcePackScanner`. Create it with the resource-pack directory and call `scan()` to discover:
+
+- Unpacked resource-pack folders with a root `manifest.json`.
+- `.mcpack` ZIP archives with a root `manifest.json`.
+
+The scanner reads the manifest header (name, description, UUID, and three-part version) and returns immutable `ResourcePackInfo` entries. It does not extract archives, modify pack files, or translate assets. Malformed packs are skipped; inspect `getScanErrors()` for diagnostics. Manifest reads are limited to 1 MiB.
+
+Example:
+
+```java
+Path packs = gameDirectory.resolve("resource_packs");
+BedrockResourcePackScanner scanner = new BedrockResourcePackScanner(packs);
+
+List<ResourcePackInfo> discovered = scanner.scan();
+for (ResourcePackInfo pack : discovered) {
+    System.out.println(pack.getName() + " " + pack.getVersion());
+}
+```
+
+These are foundations, not a completed runtime integration. The loader still needs to create and wire the scanner into `BedvaContext`, scan the user's configured add-on/resource-pack locations, and implement asset compatibility and application to Minecraft.
