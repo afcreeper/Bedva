@@ -73,7 +73,7 @@ try (BedrockPackMount pack = BedrockPackMount.open(behaviorPackPath)) {
 }
 ```
 
-Component values and event response payloads remain JSON. BEDVA does not yet apply component groups, execute event responses, evaluate event filters or Molang, or simulate gameplay.
+Component values and event response payloads remain JSON. `BedrockEntityEventPlanner` now converts a bounded subset of entity event responses into typed operations: adding/removing component groups, retaining `set_property` payloads, queuing self-targeted event triggers, and flattening ordered `sequence` entries. Its `EntityState` applies group membership changes and queues triggers deterministically. Property values are not evaluated or applied; randomization, commands, filters, non-self triggers, and other unsupported responses are diagnosed and preserved rather than executed. This is not a complete entity runtime and does not simulate Minecraft gameplay.
 
 ## Native Bedrock resource-definition interpreter
 
