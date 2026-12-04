@@ -53,9 +53,9 @@ BEDVA Core includes `BedrockResourcePackScanner`. Create it with the resource-pa
 
 The scanner reads the manifest header (name, description, UUID, and three-part version) and returns immutable `ResourcePackInfo` entries. It does not extract archives, modify pack files, or translate assets. Malformed packs are skipped; inspect `getScanErrors()` for diagnostics. Manifest reads are limited to 1 MiB.
 
-## Native Bedrock resource-definition interpreter (initial implementation)
+## Native Bedrock resource-definition interpreter
 
-`BedrockPackMount` provides read-only access to original Bedrock pack files. `BedrockResourceDefinitionInterpreter` now parses and indexes supported JSON definition families directly from that mount:
+`BedrockPackMount` provides read-only access to original Bedrock pack files. `BedrockResourceDefinitionInterpreter` parses and indexes supported JSON definition families directly from that mount:
 
 - Terrain and item texture alias definitions.
 - Flipbook texture metadata.
@@ -64,7 +64,12 @@ The scanner reads the manifest header (name, description, UUID, and three-part v
 - Particle and attachable definitions.
 - Sound definitions and `blocks.json`.
 
-Texture aliases from `terrain_texture.json` and `item_texture.json` are resolved into a native alias-to-Bedrock-path index. Other recognized files are retained as parsed JSON for specialized interpreters. Each JSON file is limited to 4 MiB and the scan is capped at 5,000 definition files. Parse errors and unsupported alias shapes are returned as diagnostics.
+Geometry files are also passed to `BedrockGeometryInterpreter`, which produces typed immutable geometry data:
+
+- Geometry identifiers, texture dimensions, and visible bounds.
+- Bone names, parent relationships, pivots, rotations, bind-pose rotations, and render flags.
+- Cubes with origins, dimensions, inflate values, pivots, rotations, and mirror flags.
+- Box UV coordinates and per-face UV mappings.
 
 Example:
 
@@ -75,10 +80,10 @@ try (BedrockPackMount pack = BedrockPackMount.open(packPath)) {
     BedrockResourceDefinitionInterpreter.Result result = interpreter.interpret(pack);
     System.out.println("Definitions: " + result.getDefinitionCount());
     System.out.println("Texture aliases: " + result.getTextureAliases().size());
+    System.out.println("Parsed geometries: " + result.getGeometries().size());
 }
 ```
 
-This is native Bedrock JSON parsing and indexing—not Java resource-pack conversion. It is not yet a complete semantic implementation of each definition family and does not connect definitions to Minecraft rendering. Entity component behavior, geometry interpretation, render-controller evaluation, animation playback, particle simulation, sound playback, and version-specific Java integration remain future work. Bedrock Script API execution is a separate runtime layer.
+The geometry interpreter validates common structural fields, applies bounded collection limits, and reports malformed geometry through diagnostics. It is a data interpreter, not a renderer: it does not yet create Minecraft model objects, resolve render-controller materials, animate bones, or connect models to a game-version adapter. Other definition families are still retained as parsed JSON for their own specialized interpreters. Bedrock Script API execution is a separate runtime layer.
 
 These are foundations, not a completed runtime integration. The loader still needs to wire native pack mounts into the BEDVA launch process, interpret Bedrock resource and behavior definitions, execute supported Bedrock scripts, and connect those systems to each supported Minecraft Java version.
-```

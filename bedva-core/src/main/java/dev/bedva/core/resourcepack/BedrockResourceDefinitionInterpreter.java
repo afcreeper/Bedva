@@ -20,19 +20,14 @@ import java.util.Map;
 /**
  * Parses and indexes native Bedrock resource-pack JSON definitions.
  *
- * <p>The first implementation understands the resource-definition file
- * families and resolves texture aliases from terrain_texture.json and
- * item_texture.json. Other recognized definitions are retained as parsed
- * JSON for later semantic interpreters and game-version adapters. Nothing is
- * converted to Java resource-pack format.</p>
+ * <p>Geometry files are additionally interpreted into typed bones, cubes,
+ * pivots, rotations, and UV data. Other recognized definitions remain parsed
+ * JSON for later specialized interpreters and game-version adapters.</p>
  */
 public final class BedrockResourceDefinitionInterpreter {
     private static final int MAX_JSON_BYTES = 4 * 1024 * 1024;
     private static final int MAX_DEFINITION_FILES = 5000;
 
-    /**
-     * Reads supported JSON definition files from an already-open pack mount.
-     */
     public Result interpret(BedrockPackMount pack) throws IOException {
         if (pack == null) {
             throw new IllegalArgumentException("pack must not be null");
@@ -40,7 +35,10 @@ public final class BedrockResourceDefinitionInterpreter {
 
         Map<String, Definition> definitions = new LinkedHashMap<String, Definition>();
         Map<String, String> textureAliases = new LinkedHashMap<String, String>();
+        List<BedrockGeometryInterpreter.Geometry> geometries =
+                new ArrayList<BedrockGeometryInterpreter.Geometry>();
         List<String> diagnostics = new ArrayList<String>();
+        BedrockGeometryInterpreter geometryInterpreter = new BedrockGeometryInterpreter();
         int inspected = 0;
 
         for (String path : pack.listFiles()) {
@@ -73,57 +71,36 @@ public final class BedrockResourceDefinitionInterpreter {
                 if (type == DefinitionType.TERRAIN_TEXTURES
                         || type == DefinitionType.ITEM_TEXTURES) {
                     readTextureAliases(path, json, textureAliases, diagnostics);
+                } else if (type == DefinitionType.GEOMETRY) {
+                    BedrockGeometryInterpreter.Result geometryResult =
+                            geometryInterpreter.interpret(json);
+                    geometries.addAll(geometryResult.getGeometries());
+                    for (String diagnostic : geometryResult.getDiagnostics()) {
+                        diagnostics.add(path + ": " + diagnostic);
+                    }
                 }
             } catch (RuntimeException | IOException exception) {
                 diagnostics.add(path + ": " + safeMessage(exception));
             }
         }
 
-        return new Result(definitions, textureAliases, diagnostics);
+        return new Result(definitions, textureAliases, geometries, diagnostics);
     }
 
     private static DefinitionType classify(String path) {
         String lower = path.toLowerCase(Locale.ROOT);
-        if ("textures/terrain_texture.json".equals(lower)) {
-            return DefinitionType.TERRAIN_TEXTURES;
-        }
-        if ("textures/item_texture.json".equals(lower)) {
-            return DefinitionType.ITEM_TEXTURES;
-        }
-        if ("textures/flipbook_textures.json".equals(lower)) {
-            return DefinitionType.FLIPBOOK_TEXTURES;
-        }
-        if (startsWithJson(lower, "entity/")) {
-            return DefinitionType.ENTITY;
-        }
-        if (startsWithJson(lower, "models/entity/")) {
-            return DefinitionType.GEOMETRY;
-        }
-        if (startsWithJson(lower, "render_controllers/")) {
-            return DefinitionType.RENDER_CONTROLLERS;
-        }
-        if (startsWithJson(lower, "animations/")) {
-            return DefinitionType.ANIMATIONS;
-        }
-        if (startsWithJson(lower, "animation_controllers/")) {
-            return DefinitionType.ANIMATION_CONTROLLERS;
-        }
-        if (startsWithJson(lower, "particles/")) {
-            return DefinitionType.PARTICLES;
-        }
-        if (startsWithJson(lower, "attachables/")) {
-            return DefinitionType.ATTACHABLES;
-        }
-        if ("sounds/sound_definitions.json".equals(lower)) {
-            return DefinitionType.SOUND_DEFINITIONS;
-        }
-        if ("blocks.json".equals(lower)) {
-            return DefinitionType.BLOCK_DEFINITIONS;
-        }
-        if ("textures/terrain_texture.json".equals(lower)
-                || "textures/item_texture.json".equals(lower)) {
-            return DefinitionType.TEXTURE_ALIASES;
-        }
+        if ("textures/terrain_texture.json".equals(lower)) return DefinitionType.TERRAIN_TEXTURES;
+        if ("textures/item_texture.json".equals(lower)) return DefinitionType.ITEM_TEXTURES;
+        if ("textures/flipbook_textures.json".equals(lower)) return DefinitionType.FLIPBOOK_TEXTURES;
+        if (startsWithJson(lower, "entity/")) return DefinitionType.ENTITY;
+        if (startsWithJson(lower, "models/entity/")) return DefinitionType.GEOMETRY;
+        if (startsWithJson(lower, "render_controllers/")) return DefinitionType.RENDER_CONTROLLERS;
+        if (startsWithJson(lower, "animations/")) return DefinitionType.ANIMATIONS;
+        if (startsWithJson(lower, "animation_controllers/")) return DefinitionType.ANIMATION_CONTROLLERS;
+        if (startsWithJson(lower, "particles/")) return DefinitionType.PARTICLES;
+        if (startsWithJson(lower, "attachables/")) return DefinitionType.ATTACHABLES;
+        if ("sounds/sound_definitions.json".equals(lower)) return DefinitionType.SOUND_DEFINITIONS;
+        if ("blocks.json".equals(lower)) return DefinitionType.BLOCK_DEFINITIONS;
         return null;
     }
 
@@ -139,44 +116,32 @@ public final class BedrockResourceDefinitionInterpreter {
             diagnostics.add(file + ": missing texture_data object");
             return;
         }
-
-        for (Map.Entry<String, JsonElement> entry
-                : textureData.getAsJsonObject().entrySet()) {
+        for (Map.Entry<String, JsonElement> entry : textureData.getAsJsonObject().entrySet()) {
             String alias = normalizeAlias(entry.getKey());
             String texture = findTexture(entry.getValue());
             if (alias == null || texture == null) {
-                diagnostics.add(file + ": could not resolve texture alias '"
-                        + entry.getKey() + "'");
+                diagnostics.add(file + ": could not resolve texture alias '" + entry.getKey() + "'");
                 continue;
             }
             String previous = aliases.put(alias, texture);
             if (previous != null && !previous.equals(texture)) {
-                diagnostics.add(file + ": alias '" + alias
-                        + "' overrides an earlier mapping");
+                diagnostics.add(file + ": alias '" + alias + "' overrides an earlier mapping");
             }
         }
     }
 
     private static String findTexture(JsonElement definition) {
-        if (definition == null || !definition.isJsonObject()) {
-            return null;
-        }
+        if (definition == null || !definition.isJsonObject()) return null;
         JsonElement textures = definition.getAsJsonObject().get("textures");
-        if (textures == null) {
-            return null;
-        }
+        if (textures == null) return null;
         if (textures.isJsonPrimitive() && textures.getAsJsonPrimitive().isString()) {
             return normalizeTexturePath(textures.getAsString());
         }
         if (textures.isJsonArray()) {
-            JsonArray candidates = textures.getAsJsonArray();
-            for (JsonElement candidate : candidates) {
-                if (candidate.isJsonPrimitive()
-                        && candidate.getAsJsonPrimitive().isString()) {
+            for (JsonElement candidate : textures.getAsJsonArray()) {
+                if (candidate.isJsonPrimitive() && candidate.getAsJsonPrimitive().isString()) {
                     String normalized = normalizeTexturePath(candidate.getAsString());
-                    if (normalized != null) {
-                        return normalized;
-                    }
+                    if (normalized != null) return normalized;
                 }
             }
         }
@@ -184,32 +149,20 @@ public final class BedrockResourceDefinitionInterpreter {
     }
 
     private static String normalizeTexturePath(String path) {
-        if (path == null || path.trim().isEmpty()) {
-            return null;
-        }
+        if (path == null || path.trim().isEmpty()) return null;
         String value = path.trim().replace('\\', '/');
-        while (value.startsWith("./")) {
-            value = value.substring(2);
-        }
+        while (value.startsWith("./")) value = value.substring(2);
         if (value.startsWith("/") || value.contains("../") || value.equals("..")
-                || value.contains("//")) {
-            return null;
-        }
-        if (!value.startsWith("textures/")) {
-            value = "textures/" + value;
-        }
+                || value.contains("//")) return null;
+        if (!value.startsWith("textures/")) value = "textures/" + value;
         return value;
     }
 
     private static String normalizeAlias(String alias) {
-        if (alias == null || alias.trim().isEmpty()) {
-            return null;
-        }
+        if (alias == null || alias.trim().isEmpty()) return null;
         String value = alias.toLowerCase(Locale.ROOT).replace('\\', '/');
         if (value.startsWith("/") || value.contains("../") || value.contains("//")
-                || value.equals("..")) {
-            return null;
-        }
+                || value.equals("..")) return null;
         return value;
     }
 
@@ -220,9 +173,7 @@ public final class BedrockResourceDefinitionInterpreter {
         int read;
         while ((read = input.read(buffer)) != -1) {
             total += read;
-            if (total > limit) {
-                throw new IOException("JSON definition exceeds the 4 MiB limit");
-            }
+            if (total > limit) throw new IOException("JSON definition exceeds the 4 MiB limit");
             output.write(buffer, 0, read);
         }
         return output.toByteArray();
@@ -235,76 +186,44 @@ public final class BedrockResourceDefinitionInterpreter {
     }
 
     public enum DefinitionType {
-        TERRAIN_TEXTURES,
-        ITEM_TEXTURES,
-        FLIPBOOK_TEXTURES,
-        ENTITY,
-        GEOMETRY,
-        RENDER_CONTROLLERS,
-        ANIMATIONS,
-        ANIMATION_CONTROLLERS,
-        PARTICLES,
-        ATTACHABLES,
-        SOUND_DEFINITIONS,
-        BLOCK_DEFINITIONS
+        TERRAIN_TEXTURES, ITEM_TEXTURES, FLIPBOOK_TEXTURES, ENTITY, GEOMETRY,
+        RENDER_CONTROLLERS, ANIMATIONS, ANIMATION_CONTROLLERS, PARTICLES,
+        ATTACHABLES, SOUND_DEFINITIONS, BLOCK_DEFINITIONS
     }
 
-    /** Parsed native Bedrock JSON definition. */
     public static final class Definition {
         private final String path;
         private final DefinitionType type;
         private final JsonObject json;
-
         private Definition(String path, DefinitionType type, JsonObject json) {
-            this.path = path;
-            this.type = type;
-            this.json = json.deepCopy();
+            this.path = path; this.type = type; this.json = json.deepCopy();
         }
-
-        public String getPath() {
-            return path;
-        }
-
-        public DefinitionType getType() {
-            return type;
-        }
-
-        /** Returns a defensive copy so callers cannot mutate the stored definition. */
-        public JsonObject getJson() {
-            return json.deepCopy();
-        }
+        public String getPath() { return path; }
+        public DefinitionType getType() { return type; }
+        public JsonObject getJson() { return json.deepCopy(); }
     }
 
-    /** Immutable snapshot of parsed definitions, aliases, and diagnostics. */
     public static final class Result {
         private final Map<String, Definition> definitions;
         private final Map<String, String> textureAliases;
+        private final List<BedrockGeometryInterpreter.Geometry> geometries;
         private final List<String> diagnostics;
 
-        private Result(Map<String, Definition> definitions,
-                       Map<String, String> textureAliases, List<String> diagnostics) {
+        private Result(Map<String, Definition> definitions, Map<String, String> textureAliases,
+                       List<BedrockGeometryInterpreter.Geometry> geometries,
+                       List<String> diagnostics) {
             this.definitions = Collections.unmodifiableMap(
                     new LinkedHashMap<String, Definition>(definitions));
             this.textureAliases = Collections.unmodifiableMap(
                     new LinkedHashMap<String, String>(textureAliases));
-            this.diagnostics = Collections.unmodifiableList(
-                    new ArrayList<String>(diagnostics));
+            this.geometries = Collections.unmodifiableList(
+                    new ArrayList<BedrockGeometryInterpreter.Geometry>(geometries));
+            this.diagnostics = Collections.unmodifiableList(new ArrayList<String>(diagnostics));
         }
-
-        public Map<String, Definition> getDefinitions() {
-            return definitions;
-        }
-
-        public Map<String, String> getTextureAliases() {
-            return textureAliases;
-        }
-
-        public List<String> getDiagnostics() {
-            return diagnostics;
-        }
-
-        public int getDefinitionCount() {
-            return definitions.size();
-        }
+        public Map<String, Definition> getDefinitions() { return definitions; }
+        public Map<String, String> getTextureAliases() { return textureAliases; }
+        public List<BedrockGeometryInterpreter.Geometry> getGeometries() { return geometries; }
+        public List<String> getDiagnostics() { return diagnostics; }
+        public int getDefinitionCount() { return definitions.size(); }
     }
 }
