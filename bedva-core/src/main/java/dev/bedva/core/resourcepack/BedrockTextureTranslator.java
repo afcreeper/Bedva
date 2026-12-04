@@ -1,6 +1,9 @@
 package dev.bedva.core.resourcepack;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -94,6 +97,9 @@ public final class BedrockTextureTranslator {
                     }
                 }
             }
+
+            translateTextureAliases(normalizedSource, zipOutput, converted, skipped,
+                    outputNames, totalBytes);
         } catch (IOException exception) {
             Files.deleteIfExists(normalizedOutput);
             throw exception;
@@ -218,6 +224,190 @@ public final class BedrockTextureTranslator {
             return null;
         }
         return "assets/minecraft/textures/" + javaFolder + normalized;
+    }
+
+    /**
+     * Reads Bedrock terrain_texture.json and item_texture.json aliases and
+     * emits additional Java texture names for aliases whose source PNG exists.
+     * This makes alias-based textures addressable; it does not create Java
+     * blockstates, item models, or Bedrock material definitions.
+     */
+    private static void translateTextureAliases(Path source, ZipOutputStream output,
+                                                List<String> converted, List<String> skipped,
+                                                Set<String> outputNames, long[] totalBytes)
+            throws IOException {
+        translateAliasFile(source, "textures/terrain_texture.json", "block",
+                output, converted, skipped, outputNames, totalBytes);
+        translateAliasFile(source, "textures/item_texture.json", "item",
+                output, converted, skipped, outputNames, totalBytes);
+    }
+
+    private static void translateAliasFile(Path source, String metadataPath, String javaFolder,
+                                           ZipOutputStream output, List<String> converted,
+                                           List<String> skipped, Set<String> outputNames,
+                                           long[] totalBytes) throws IOException {
+        byte[] metadata;
+        try (InputStream input = openSourceEntry(source, metadataPath)) {
+            if (input == null) {
+                return;
+            }
+            metadata = readBounded(input, 1024 * 1024);
+        } catch (IOException exception) {
+            skipped.add(metadataPath + " (" + exception.getMessage() + ")");
+            return;
+        }
+
+        JsonObject root;
+        try {
+            root = JsonParser.parseString(new String(metadata, StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+        } catch (RuntimeException exception) {
+            skipped.add(metadataPath + " (invalid JSON)");
+            return;
+        }
+        JsonElement dataElement = root.get("texture_data");
+        if (dataElement == null || !dataElement.isJsonObject()) {
+            skipped.add(metadataPath + " (missing texture_data object)");
+            return;
+        }
+
+        for (java.util.Map.Entry<String, JsonElement> entry
+                : dataElement.getAsJsonObject().entrySet()) {
+            String alias = safeAlias(entry.getKey());
+            if (alias == null) {
+                skipped.add(metadataPath + ": invalid alias " + entry.getKey());
+                continue;
+            }
+            String sourceTexture = findTexturePath(entry.getValue());
+            if (sourceTexture == null) {
+                skipped.add(metadataPath + ": " + entry.getKey()
+                        + " has no supported texture path");
+                continue;
+            }
+
+            String sourcePng = sourceTexture.toLowerCase(Locale.ROOT).endsWith(".png")
+                    ? sourceTexture : sourceTexture + ".png";
+            String target = "assets/minecraft/textures/" + javaFolder + alias + ".png";
+            if (outputNames.contains(target)) {
+                continue;
+            }
+            if (converted.size() >= MAX_TEXTURE_COUNT) {
+                skipped.add(metadataPath + ": texture count limit reached");
+                return;
+            }
+
+            try (InputStream texture = openSourceEntry(source, sourcePng)) {
+                if (texture == null) {
+                    skipped.add(metadataPath + ": missing source " + sourcePng);
+                    continue;
+                }
+                byte[] bytes = readBounded(texture, MAX_TEXTURE_BYTES);
+                if (totalBytes[0] + bytes.length > MAX_TOTAL_TEXTURE_BYTES) {
+                    skipped.add(metadataPath + ": total texture size limit reached");
+                    return;
+                }
+                outputNames.add(target);
+                totalBytes[0] += bytes.length;
+                output.putNextEntry(new ZipEntry(target));
+                output.write(bytes);
+                output.closeEntry();
+                converted.add(sourcePng + " -> " + target + " (alias)");
+            } catch (IOException exception) {
+                skipped.add(metadataPath + ": " + sourcePng + " ("
+                        + exception.getMessage() + ")");
+            }
+        }
+    }
+
+    private static String findTexturePath(JsonElement definition) {
+        if (definition == null || !definition.isJsonObject()) {
+            return null;
+        }
+        JsonElement textures = definition.getAsJsonObject().get("textures");
+        if (textures == null) {
+            return null;
+        }
+        if (textures.isJsonPrimitive() && textures.getAsJsonPrimitive().isString()) {
+            return normalizeBedrockTexturePath(textures.getAsString());
+        }
+        if (textures.isJsonArray()) {
+            JsonArray array = textures.getAsJsonArray();
+            for (JsonElement element : array) {
+                if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) {
+                    String path = normalizeBedrockTexturePath(element.getAsString());
+                    if (path != null) {
+                        return path;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String normalizeBedrockTexturePath(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+        String path = value.trim().replace('\\\\', '/');
+        while (path.startsWith("./")) {
+            path = path.substring(2);
+        }
+        if (path.startsWith("/") || path.contains("../") || path.equals("..")) {
+            return null;
+        }
+        if (!path.startsWith("textures/")) {
+            path = "textures/" + path;
+        }
+        return path;
+    }
+
+    private static String safeAlias(String alias) {
+        if (alias == null || alias.trim().isEmpty()) {
+            return null;
+        }
+        String value = alias.toLowerCase(Locale.ROOT).replace('\\\\', '/');
+        if (value.startsWith("/") || value.contains("../") || value.equals("..")
+                || value.contains("//") || value.endsWith("/")) {
+            return null;
+        }
+        for (String part : value.split("/")) {
+            if (!part.matches("[a-z0-9_.-]+") || part.equals(".") || part.equals("..")) {
+                return null;
+            }
+        }
+        return value;
+    }
+
+    private static InputStream openSourceEntry(Path source, String entryName) throws IOException {
+        String safeName = entryName.replace('\\\\', '/');
+        if (safeName.startsWith("/") || safeName.contains("../")) {
+            return null;
+        }
+        if (Files.isDirectory(source)) {
+            Path file = source.resolve(safeName).normalize();
+            if (!file.startsWith(source) || !Files.isRegularFile(file)) {
+                return null;
+            }
+            return Files.newInputStream(file);
+        }
+        ZipFile archive = new ZipFile(source.toFile());
+        ZipEntry entry = archive.getEntry(safeName);
+        if (entry == null || entry.isDirectory()) {
+            archive.close();
+            return null;
+        }
+        // The returned stream closes the owning ZipFile as well.
+        InputStream stream = archive.getInputStream(entry);
+        return new java.io.FilterInputStream(stream) {
+            @Override
+            public void close() throws IOException {
+                try {
+                    super.close();
+                } finally {
+                    archive.close();
+                }
+            }
+        };
     }
 
     private static byte[] readBounded(InputStream input, int limit) throws IOException {
