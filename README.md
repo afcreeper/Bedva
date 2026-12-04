@@ -53,13 +53,32 @@ BEDVA Core includes `BedrockResourcePackScanner`. Create it with the resource-pa
 
 The scanner reads the manifest header (name, description, UUID, and three-part version) and returns immutable `ResourcePackInfo` entries. It does not extract archives, modify pack files, or translate assets. Malformed packs are skipped; inspect `getScanErrors()` for diagnostics. Manifest reads are limited to 1 MiB.
 
-## Native Bedrock pack access (initial runtime foundation)
+## Native Bedrock resource-definition interpreter (initial implementation)
 
-**BedrockPackMount** opens an unpacked Bedrock resource-pack directory or a .mcpack archive and provides read-only access to its original files. It lists pack paths and opens individual files without extracting or rewriting the package.
+`BedrockPackMount` provides read-only access to original Bedrock pack files. `BedrockResourceDefinitionInterpreter` now parses and indexes supported JSON definition families directly from that mount:
 
-This is the direction BEDVA should take: interpret Bedrock files natively, then connect their meaning to Minecraft Java through BEDVA's own runtime. The existing texture translator is an experimental utility, not the intended compatibility architecture.
+- Terrain and item texture alias definitions.
+- Flipbook texture metadata.
+- Entity definitions and geometry files.
+- Render controllers, animations, and animation controllers.
+- Particle and attachable definitions.
+- Sound definitions and `blocks.json`.
 
-This mount is only the first runtime layer. It does not yet execute Bedrock Script API JavaScript, implement Bedrock entity components, or connect pack content to Minecraft rendering and gameplay. Those require Bedrock format interpreters and version-specific Minecraft Java adapters.
+Texture aliases from `terrain_texture.json` and `item_texture.json` are resolved into a native alias-to-Bedrock-path index. Other recognized files are retained as parsed JSON for specialized interpreters. Each JSON file is limited to 4 MiB and the scan is capped at 5,000 definition files. Parse errors and unsupported alias shapes are returned as diagnostics.
+
+Example:
+
+```java
+try (BedrockPackMount pack = BedrockPackMount.open(packPath)) {
+    BedrockResourceDefinitionInterpreter interpreter =
+            new BedrockResourceDefinitionInterpreter();
+    BedrockResourceDefinitionInterpreter.Result result = interpreter.interpret(pack);
+    System.out.println("Definitions: " + result.getDefinitionCount());
+    System.out.println("Texture aliases: " + result.getTextureAliases().size());
+}
+```
+
+This is native Bedrock JSON parsing and indexing—not Java resource-pack conversion. It is not yet a complete semantic implementation of each definition family and does not connect definitions to Minecraft rendering. Entity component behavior, geometry interpretation, render-controller evaluation, animation playback, particle simulation, sound playback, and version-specific Java integration remain future work. Bedrock Script API execution is a separate runtime layer.
 
 These are foundations, not a completed runtime integration. The loader still needs to wire native pack mounts into the BEDVA launch process, interpret Bedrock resource and behavior definitions, execute supported Bedrock scripts, and connect those systems to each supported Minecraft Java version.
 ```

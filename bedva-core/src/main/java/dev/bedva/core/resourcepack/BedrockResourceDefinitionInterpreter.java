@@ -1,0 +1,310 @@
+package dev.bedva.core.resourcepack;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.bedva.core.addon.BedrockPackMount;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Parses and indexes native Bedrock resource-pack JSON definitions.
+ *
+ * <p>The first implementation understands the resource-definition file
+ * families and resolves texture aliases from terrain_texture.json and
+ * item_texture.json. Other recognized definitions are retained as parsed
+ * JSON for later semantic interpreters and game-version adapters. Nothing is
+ * converted to Java resource-pack format.</p>
+ */
+public final class BedrockResourceDefinitionInterpreter {
+    private static final int MAX_JSON_BYTES = 4 * 1024 * 1024;
+    private static final int MAX_DEFINITION_FILES = 5000;
+
+    /**
+     * Reads supported JSON definition files from an already-open pack mount.
+     */
+    public Result interpret(BedrockPackMount pack) throws IOException {
+        if (pack == null) {
+            throw new IllegalArgumentException("pack must not be null");
+        }
+
+        Map<String, Definition> definitions = new LinkedHashMap<String, Definition>();
+        Map<String, String> textureAliases = new LinkedHashMap<String, String>();
+        List<String> diagnostics = new ArrayList<String>();
+        int inspected = 0;
+
+        for (String path : pack.listFiles()) {
+            DefinitionType type = classify(path);
+            if (type == null) {
+                continue;
+            }
+            if (++inspected > MAX_DEFINITION_FILES) {
+                diagnostics.add("Definition file limit reached (" + MAX_DEFINITION_FILES + ")");
+                break;
+            }
+
+            try (InputStream input = pack.openFile(path)) {
+                if (input == null) {
+                    diagnostics.add(path + ": file disappeared while reading");
+                    continue;
+                }
+                byte[] bytes = readBounded(input, MAX_JSON_BYTES);
+                JsonElement parsed = JsonParser.parseString(
+                        new String(bytes, StandardCharsets.UTF_8));
+                if (!parsed.isJsonObject()) {
+                    diagnostics.add(path + ": expected a JSON object at the root");
+                    continue;
+                }
+
+                JsonObject json = parsed.getAsJsonObject();
+                Definition definition = new Definition(path, type, json);
+                definitions.put(path, definition);
+
+                if (type == DefinitionType.TERRAIN_TEXTURES
+                        || type == DefinitionType.ITEM_TEXTURES) {
+                    readTextureAliases(path, json, textureAliases, diagnostics);
+                }
+            } catch (RuntimeException | IOException exception) {
+                diagnostics.add(path + ": " + safeMessage(exception));
+            }
+        }
+
+        return new Result(definitions, textureAliases, diagnostics);
+    }
+
+    private static DefinitionType classify(String path) {
+        String lower = path.toLowerCase(Locale.ROOT);
+        if ("textures/terrain_texture.json".equals(lower)) {
+            return DefinitionType.TERRAIN_TEXTURES;
+        }
+        if ("textures/item_texture.json".equals(lower)) {
+            return DefinitionType.ITEM_TEXTURES;
+        }
+        if ("textures/flipbook_textures.json".equals(lower)) {
+            return DefinitionType.FLIPBOOK_TEXTURES;
+        }
+        if (startsWithJson(lower, "entity/")) {
+            return DefinitionType.ENTITY;
+        }
+        if (startsWithJson(lower, "models/entity/")) {
+            return DefinitionType.GEOMETRY;
+        }
+        if (startsWithJson(lower, "render_controllers/")) {
+            return DefinitionType.RENDER_CONTROLLERS;
+        }
+        if (startsWithJson(lower, "animations/")) {
+            return DefinitionType.ANIMATIONS;
+        }
+        if (startsWithJson(lower, "animation_controllers/")) {
+            return DefinitionType.ANIMATION_CONTROLLERS;
+        }
+        if (startsWithJson(lower, "particles/")) {
+            return DefinitionType.PARTICLES;
+        }
+        if (startsWithJson(lower, "attachables/")) {
+            return DefinitionType.ATTACHABLES;
+        }
+        if ("sounds/sound_definitions.json".equals(lower)) {
+            return DefinitionType.SOUND_DEFINITIONS;
+        }
+        if ("blocks.json".equals(lower)) {
+            return DefinitionType.BLOCK_DEFINITIONS;
+        }
+        if ("textures/terrain_texture.json".equals(lower)
+                || "textures/item_texture.json".equals(lower)) {
+            return DefinitionType.TEXTURE_ALIASES;
+        }
+        return null;
+    }
+
+    private static boolean startsWithJson(String path, String prefix) {
+        return path.startsWith(prefix) && path.endsWith(".json");
+    }
+
+    private static void readTextureAliases(String file, JsonObject root,
+                                           Map<String, String> aliases,
+                                           List<String> diagnostics) {
+        JsonElement textureData = root.get("texture_data");
+        if (textureData == null || !textureData.isJsonObject()) {
+            diagnostics.add(file + ": missing texture_data object");
+            return;
+        }
+
+        for (Map.Entry<String, JsonElement> entry
+                : textureData.getAsJsonObject().entrySet()) {
+            String alias = normalizeAlias(entry.getKey());
+            String texture = findTexture(entry.getValue());
+            if (alias == null || texture == null) {
+                diagnostics.add(file + ": could not resolve texture alias '"
+                        + entry.getKey() + "'");
+                continue;
+            }
+            String previous = aliases.put(alias, texture);
+            if (previous != null && !previous.equals(texture)) {
+                diagnostics.add(file + ": alias '" + alias
+                        + "' overrides an earlier mapping");
+            }
+        }
+    }
+
+    private static String findTexture(JsonElement definition) {
+        if (definition == null || !definition.isJsonObject()) {
+            return null;
+        }
+        JsonElement textures = definition.getAsJsonObject().get("textures");
+        if (textures == null) {
+            return null;
+        }
+        if (textures.isJsonPrimitive() && textures.getAsJsonPrimitive().isString()) {
+            return normalizeTexturePath(textures.getAsString());
+        }
+        if (textures.isJsonArray()) {
+            JsonArray candidates = textures.getAsJsonArray();
+            for (JsonElement candidate : candidates) {
+                if (candidate.isJsonPrimitive()
+                        && candidate.getAsJsonPrimitive().isString()) {
+                    String normalized = normalizeTexturePath(candidate.getAsString());
+                    if (normalized != null) {
+                        return normalized;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String normalizeTexturePath(String path) {
+        if (path == null || path.trim().isEmpty()) {
+            return null;
+        }
+        String value = path.trim().replace('\\', '/');
+        while (value.startsWith("./")) {
+            value = value.substring(2);
+        }
+        if (value.startsWith("/") || value.contains("../") || value.equals("..")
+                || value.contains("//")) {
+            return null;
+        }
+        if (!value.startsWith("textures/")) {
+            value = "textures/" + value;
+        }
+        return value;
+    }
+
+    private static String normalizeAlias(String alias) {
+        if (alias == null || alias.trim().isEmpty()) {
+            return null;
+        }
+        String value = alias.toLowerCase(Locale.ROOT).replace('\\', '/');
+        if (value.startsWith("/") || value.contains("../") || value.contains("//")
+                || value.equals("..")) {
+            return null;
+        }
+        return value;
+    }
+
+    private static byte[] readBounded(InputStream input, int limit) throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int total = 0;
+        int read;
+        while ((read = input.read(buffer)) != -1) {
+            total += read;
+            if (total > limit) {
+                throw new IOException("JSON definition exceeds the 4 MiB limit");
+            }
+            output.write(buffer, 0, read);
+        }
+        return output.toByteArray();
+    }
+
+    private static String safeMessage(Exception exception) {
+        String message = exception.getMessage();
+        return message == null || message.trim().isEmpty()
+                ? exception.getClass().getSimpleName() : message;
+    }
+
+    public enum DefinitionType {
+        TERRAIN_TEXTURES,
+        ITEM_TEXTURES,
+        FLIPBOOK_TEXTURES,
+        ENTITY,
+        GEOMETRY,
+        RENDER_CONTROLLERS,
+        ANIMATIONS,
+        ANIMATION_CONTROLLERS,
+        PARTICLES,
+        ATTACHABLES,
+        SOUND_DEFINITIONS,
+        BLOCK_DEFINITIONS
+    }
+
+    /** Parsed native Bedrock JSON definition. */
+    public static final class Definition {
+        private final String path;
+        private final DefinitionType type;
+        private final JsonObject json;
+
+        private Definition(String path, DefinitionType type, JsonObject json) {
+            this.path = path;
+            this.type = type;
+            this.json = json.deepCopy();
+        }
+
+        public String getPath() {
+            return path;
+        }
+
+        public DefinitionType getType() {
+            return type;
+        }
+
+        /** Returns a defensive copy so callers cannot mutate the stored definition. */
+        public JsonObject getJson() {
+            return json.deepCopy();
+        }
+    }
+
+    /** Immutable snapshot of parsed definitions, aliases, and diagnostics. */
+    public static final class Result {
+        private final Map<String, Definition> definitions;
+        private final Map<String, String> textureAliases;
+        private final List<String> diagnostics;
+
+        private Result(Map<String, Definition> definitions,
+                       Map<String, String> textureAliases, List<String> diagnostics) {
+            this.definitions = Collections.unmodifiableMap(
+                    new LinkedHashMap<String, Definition>(definitions));
+            this.textureAliases = Collections.unmodifiableMap(
+                    new LinkedHashMap<String, String>(textureAliases));
+            this.diagnostics = Collections.unmodifiableList(
+                    new ArrayList<String>(diagnostics));
+        }
+
+        public Map<String, Definition> getDefinitions() {
+            return definitions;
+        }
+
+        public Map<String, String> getTextureAliases() {
+            return textureAliases;
+        }
+
+        public List<String> getDiagnostics() {
+            return diagnostics;
+        }
+
+        public int getDefinitionCount() {
+            return definitions.size();
+        }
+    }
+}
