@@ -13,7 +13,8 @@ BEDVA is at the foundation stage. The repository contains an initial public Java
 - Install and launch Minecraft through BEDVA's own loader runtime.
 - Automatically create an `addons` directory in the active Minecraft game directory.
 - Inspect and import Bedrock `.mcpack` and `.mcaddon` archives.
-- Understand Bedrock resource-pack and behavior-pack manifests.
+- Discover Bedrock resource packs and read their `manifest.json` metadata.
+- Understand Bedrock behavior-pack manifests.
 - Translate supported resource assets and behavior features into Java-compatible equivalents.
 - Provide a stable Java API for BEDVA extensions and mods.
 - Support multiple Minecraft versions through version-specific integration modules.
@@ -33,13 +34,16 @@ The long-term architecture is version-independent where practical, with game-ver
 
 ## Public API features
 
-The initial API now defines:
+The API currently defines:
 
 - Mod lifecycle entry points through `BedvaMod`.
 - Immutable mod metadata and dependency declarations.
 - Runtime context with game version, add-on directory, logger, event bus, and registry access.
 - Add-on package discovery types for `.mcpack` and `.mcaddon`.
+- Bedrock resource-pack discovery through `ResourcePackManager`, with immutable pack metadata in `ResourcePackInfo`.
 - Namespaced resource identifiers.
 - Generic event-bus and registry contracts.
 
-These are API contracts, not completed runtime implementations. Event dispatch, dependency resolution, registry storage, mod discovery, and add-on importing still need to be implemented by BEDVA Loader/Core. Registry types and supported content will be defined by BEDVA and its game-version adapters.
+The resource-pack API describes discovered pack metadata and source paths. It does not yet parse packs at runtime, translate assets, or apply them to Minecraft.
+
+These are API contracts, not completed runtime implementations. Event dispatch, dependency resolution, registry storage, mod discovery, add-on importing, resource-pack scanning, and compatibility translation still need to be implemented by BEDVA Loader/Core. Registry types and supported content will be defined by BEDVA and its game-version adapters.

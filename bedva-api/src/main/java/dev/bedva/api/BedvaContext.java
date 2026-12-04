@@ -29,6 +29,9 @@ public interface BedvaContext {
     /** @return the add-on discovery service */
     AddonManager getAddonManager();
 
+    /** @return the Bedrock resource-pack discovery service */
+    ResourcePackManager getResourcePackManager();
+
     /** @return the shared event bus */
     EventBus getEventBus();
 
