@@ -64,7 +64,7 @@ The scanner reads the manifest header (name, description, UUID, and three-part v
 - Particle and attachable definitions.
 - Sound definitions and `blocks.json`.
 
-Geometry files are also passed to `BedrockGeometryInterpreter`, which produces typed immutable geometry data. Render-controller files are additionally passed to `BedrockRenderControllerInterpreter`, which produces typed controller records containing:
+Entity files are also passed to `BedrockEntityDefinitionInterpreter`, which produces typed entity records containing identifiers, spawn/summon/experimental flags, component maps, component groups, and event definitions. Component and event payloads remain original JSON for later specialized interpretation. Geometry files are passed to `BedrockGeometryInterpreter`, which produces typed immutable geometry data. Render-controller files are passed to `BedrockRenderControllerInterpreter`, which produces typed controller records containing:
 
 - Geometry identifiers, texture dimensions, and visible bounds.
 - Bone names, parent relationships, pivots, rotations, bind-pose rotations, and render flags.
@@ -82,9 +82,10 @@ try (BedrockPackMount pack = BedrockPackMount.open(packPath)) {
     System.out.println("Texture aliases: " + result.getTextureAliases().size());
     System.out.println("Parsed geometries: " + result.getGeometries().size());
     System.out.println("Render controllers: " + result.getRenderControllers().size());
+    System.out.println("Entity definitions: " + result.getEntities().size());
 }
 ```
 
-The geometry and render-controller interpreters validate their supported structures, apply bounded input limits, and report malformed definitions through diagnostics. They are data interpreters, not a renderer: they do not yet evaluate Molang, resolve material aliases against a live render context, select and draw Minecraft models, animate bones, or connect models to a game-version adapter. Other definition families are still retained as parsed JSON for their own specialized interpreters. Bedrock Script API execution is a separate runtime layer.
+The entity, geometry, and render-controller interpreters validate their supported structures, apply bounded input limits, and report malformed definitions through diagnostics. They are data interpreters, not a gameplay or rendering runtime: entity components and events are not executed, Molang is not evaluated, material aliases are not resolved against a live render context, and Minecraft models are not yet selected or drawn. These systems still need game-version adapters. Other definition families are still retained as parsed JSON for their own specialized interpreters. Bedrock Script API execution is a separate runtime layer.
 
 These are foundations, not a completed runtime integration. The loader still needs to wire native pack mounts into the BEDVA launch process, interpret Bedrock resource and behavior definitions, execute supported Bedrock scripts, and connect those systems to each supported Minecraft Java version.

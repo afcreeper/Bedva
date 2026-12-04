@@ -38,6 +38,9 @@ public final class BedrockResourceDefinitionInterpreter {
         List<BedrockGeometryInterpreter.Geometry> geometries =
                 new ArrayList<BedrockGeometryInterpreter.Geometry>();
         List<String> diagnostics = new ArrayList<String>();
+        BedrockEntityDefinitionInterpreter.Result entityResult =
+                new BedrockEntityDefinitionInterpreter().interpret(pack);
+        diagnostics.addAll(entityResult.getDiagnostics());
         BedrockRenderControllerInterpreter.Result renderControllerResult =
                 new BedrockRenderControllerInterpreter().interpret(pack);
         diagnostics.addAll(renderControllerResult.getDiagnostics());
@@ -88,7 +91,7 @@ public final class BedrockResourceDefinitionInterpreter {
         }
 
         return new Result(definitions, textureAliases, geometries,
-                renderControllerResult.getControllers(), diagnostics);
+                renderControllerResult.getControllers(), entityResult.getEntities(), diagnostics);
     }
 
     private static DefinitionType classify(String path) {
@@ -212,11 +215,13 @@ public final class BedrockResourceDefinitionInterpreter {
         private final Map<String, String> textureAliases;
         private final List<BedrockGeometryInterpreter.Geometry> geometries;
         private final List<BedrockRenderControllerInterpreter.RenderController> renderControllers;
+        private final List<BedrockEntityDefinitionInterpreter.EntityDefinition> entities;
         private final List<String> diagnostics;
 
         private Result(Map<String, Definition> definitions, Map<String, String> textureAliases,
                        List<BedrockGeometryInterpreter.Geometry> geometries,
                        List<BedrockRenderControllerInterpreter.RenderController> renderControllers,
+                       List<BedrockEntityDefinitionInterpreter.EntityDefinition> entities,
                        List<String> diagnostics) {
             this.definitions = Collections.unmodifiableMap(
                     new LinkedHashMap<String, Definition>(definitions));
@@ -226,6 +231,8 @@ public final class BedrockResourceDefinitionInterpreter {
                     new ArrayList<BedrockGeometryInterpreter.Geometry>(geometries));
             this.renderControllers = Collections.unmodifiableList(
                     new ArrayList<BedrockRenderControllerInterpreter.RenderController>(renderControllers));
+            this.entities = Collections.unmodifiableList(
+                    new ArrayList<BedrockEntityDefinitionInterpreter.EntityDefinition>(entities));
             this.diagnostics = Collections.unmodifiableList(new ArrayList<String>(diagnostics));
         }
         public Map<String, Definition> getDefinitions() { return definitions; }
@@ -233,6 +240,9 @@ public final class BedrockResourceDefinitionInterpreter {
         public List<BedrockGeometryInterpreter.Geometry> getGeometries() { return geometries; }
         public List<BedrockRenderControllerInterpreter.RenderController> getRenderControllers() {
             return renderControllers;
+        }
+        public List<BedrockEntityDefinitionInterpreter.EntityDefinition> getEntities() {
+            return entities;
         }
         public List<String> getDiagnostics() { return diagnostics; }
         public int getDefinitionCount() { return definitions.size(); }
