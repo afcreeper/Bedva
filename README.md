@@ -53,7 +53,29 @@ BEDVA Core includes `BedrockResourcePackScanner`. Create it with the resource-pa
 
 The scanner reads the manifest header (name, description, UUID, and three-part version) and returns immutable `ResourcePackInfo` entries. It does not extract archives, modify pack files, or translate assets. Malformed packs are skipped; inspect `getScanErrors()` for diagnostics. Manifest reads are limited to 1 MiB.
 
-## Native Bedrock behavior-pack interpreter\n\n\x60BedrockBehaviorPackInterpreter\x60 reads common gameplay definition families from a mounted Bedrock pack: loot tables, recipes, spawn rules, trading definitions, item definitions, and block definitions. It preserves each JSON definition, records its source path and category, and extracts identifiers from item/block descriptions when available. It also exposes the typed entity definitions produced by \x60BedrockEntityDefinitionInterpreter\x60. Input is bounded (4 MiB per JSON file and 5,000 indexed definition files), and malformed files are reported through diagnostics. This is structural parsing only: it does not execute loot conditions, recipes, spawn rules, trading, item/block components, entity events, or gameplay.\n\nExample:\n\n\x60\x60\x60java\ntry (BedrockPackMount pack = BedrockPackMount.open(behaviorPackPath)) {\n    BedrockBehaviorPackInterpreter.Result result =\n            new BedrockBehaviorPackInterpreter().interpret(pack);\n    System.out.println(\"Behavior definitions: \" + result.getDefinitionCount());\n    System.out.println(\"Recipes: \" + result.getDefinitions(\n            BedrockBehaviorPackInterpreter.DefinitionType.RECIPE).size());\n    System.out.println(\"Entities: \" + result.getEntities().size());\n}\n\x60\x60\x60\n\n## Native Bedrock resource-definition interpreter
+## Native Bedrock behavior-pack interpreter
+
+`BedrockBehaviorPackInterpreter` reads common gameplay definition families from a mounted Bedrock pack: loot tables, recipes, spawn rules, trading definitions, item definitions, and block definitions. It preserves each JSON definition, records its source path and category, and extracts identifiers from item/block descriptions when available. It also exposes typed entity definitions and a typed index of their components, component groups, and event response entries through `BedrockEntityBehaviorInterpreter`. Input is bounded (4 MiB per JSON file and 5,000 indexed definition files), and malformed files are reported through diagnostics.
+
+Example:
+
+```java
+try (BedrockPackMount pack = BedrockPackMount.open(behaviorPackPath)) {
+    BedrockBehaviorPackInterpreter.Result result =
+            new BedrockBehaviorPackInterpreter().interpret(pack);
+    System.out.println("Behavior definitions: " + result.getDefinitionCount());
+    System.out.println("Recipes: " + result.getDefinitions(
+            BedrockBehaviorPackInterpreter.DefinitionType.RECIPE).size());
+    System.out.println("Entities: " + result.getEntities().size());
+    System.out.println("Entity components: "
+            + result.getEntityBehaviors().getComponents().size());
+    System.out.println("Entity events: " + result.getEntityBehaviors().getEvents().size());
+}
+```
+
+Component values and event response payloads remain JSON. BEDVA does not yet apply component groups, execute event responses, evaluate event filters or Molang, or simulate gameplay.
+
+## Native Bedrock resource-definition interpreter
 
 `BedrockPackMount` provides read-only access to original Bedrock pack files. `BedrockResourceDefinitionInterpreter` parses and indexes supported JSON definition families directly from that mount:
 

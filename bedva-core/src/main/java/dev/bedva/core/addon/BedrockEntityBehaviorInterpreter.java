@@ -64,15 +64,6 @@ public final class BedrockEntityBehaviorInterpreter {
                 JsonElement eventValue = eventEntry.getValue();
                 if (eventValue.isJsonObject()) {
                     JsonObject eventObject = eventValue.getAsJsonObject();
-                    JsonElement response = eventObject.get("sequence");
-                    if (response == null) response = eventObject.get("randomize");
-                    if (response == null) response = eventObject.get("trigger");
-                    if (response == null) response = eventObject.get("filters");
-                    if (response == null) response = eventObject.get("add");
-                    if (response == null) response = eventObject.get("remove");
-                    if (response == null) response = eventObject.get("set_property");
-                    if (response == null) response = eventObject.get("queue_command");
-                    if (response == null) response = eventObject.get("run_command");
                     for (Map.Entry<String, JsonElement> responseEntry : eventObject.entrySet()) {
                         if (responses.size() >= MAX_EVENT_RESPONSES) {
                             diagnostics.add(entity.getSourcePath() + ": event response limit reached");
