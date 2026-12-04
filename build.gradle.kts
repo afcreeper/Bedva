@@ -1,4 +1,12 @@
 plugins {
-    id("com.android.library") version "8.9.2" apply false
-    id("org.jetbrains.kotlin.android") version "2.1.20" apply false
+    id("java") version "1.9.25" apply false
+}
+
+allprojects {
+    group = "dev.bedva"
+    version = "0.1.0-SNAPSHOT"
+
+    repositories {
+        mavenCentral()
+    }
 }

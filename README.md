@@ -1,28 +1,38 @@
-# CBLoader
+# BEDVA
 
-CBLoader is a Minecraft: Bedrock Edition project intended to provide capabilities beyond ordinary vanilla add-ons.
+**Bedrock content. Java worlds.**
 
-## Main goals
+BEDVA is a Java Edition compatibility platform designed to make selected Minecraft Bedrock add-on content usable in Minecraft Java Edition.
 
-- **Mid-game texture pack loading:** Activate supported texture packs while already playing, without leaving and re-entering the world.
-- **Custom add-on ecosystem:** Use CBLoader's own `.cpack` and `.caddon` package formats.
-- **Extended UI:** Give add-on developers an API for custom screens and, where platform integration allows, adding buttons to the Minecraft main menu.
-- **Platform support:** Build separate integration layers for Android and Windows.
+## Project status
 
-## Architecture
+BEDVA is at the foundation stage. The current repository is a clean Java-first starting point, not a claim of complete Bedrock compatibility.
 
-CBLoader is organized around a package manager, runtime, capability bridge, and platform-specific adapters. The bridge translates CBLoader API calls into operations supported by the target platform.
+## Goals
 
-See:
-- [Architecture](docs/ARCHITECTURE.md)
-- [Package format draft](docs/PACKAGE_FORMAT.md)
-- [Android adapter](android-adapter/README.md)
-- [Bridge core](bridge/README.md)
+- Inspect and import Bedrock `.mcpack` and `.mcaddon` archives.
+- Understand Bedrock resource-pack and behavior-pack manifests.
+- Translate supported resource assets into Java Edition-compatible formats where practical.
+- Build a compatibility runtime for selected Bedrock behavior features.
+- Provide a stable Java API for BEDVA extensions.
 
-## Status
+## Compatibility principles
 
-🚧 Under development — being rebuilt from scratch.
+Bedrock and Java Edition have different resource formats, entity systems, and scripting APIs. BEDVA will implement compatibility deliberately and report unsupported features rather than pretending every pack runs unchanged.
 
-The platform-neutral bridge core and first native Android integration are now present. Android can detect the installed Bedrock app and hand a user-selected `.mcpack` file to Minecraft for import. This is a file-import handoff, **not** live game modification.
+## Development
 
-OreUI customization, main-menu extension, mid-game pack switching, and the Windows adapter are not implemented yet.
+- Language: Java
+- Build system: Gradle
+- Initial target: Java 21
+- Architecture: platform-neutral core, with game-version-specific integration modules added separately
+
+## Planned modules
+
+- `bedva-core` — package inspection, manifests, compatibility model, and shared APIs.
+- `bedva-loader` — Java Edition integration entry point.
+- `bedva-api` — public extension interfaces.
+
+## Name
+
+BEDVA is the project name. The repository may still appear as `CBLoader` on GitHub until its repository name is changed in GitHub settings.
