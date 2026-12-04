@@ -38,6 +38,12 @@ BEDVA Core includes a platform-neutral `BedvaVersionInstaller` that can install 
 
 This is the installer engine foundation, not yet a complete Forge/Fabric-style downloadable installer application. A real installable release still needs a working BEDVA loader entry point, a packaged installer front end, version-specific runtime artifacts, and end-to-end launcher testing. The generated profile uses the standard `inheritsFrom` and `libraries` metadata pattern; PojavLauncher compatibility is a target but has not yet been verified on-device. The installer's filesystem operations use Java NIO and do not depend on Swing or Android UI classes.
 
+## Official Minecraft version metadata and client download
+
+`MinecraftVersionService` connects to Mojang's official Java Edition version manifest at `https://piston-meta.mojang.com/mc/game/version_manifest_v2.json`. It can list published versions, retrieve the selected version's metadata, and download that version's client JAR into `versions/<version>/<version>.jar`. The client download is checked against the official metadata's expected file size and SHA-1 before it is accepted. Downloads use HTTPS, bounded metadata reads, timeouts, temporary files, and an official Mojang-host allowlist.
+
+This is an initial version-catalog and client-JAR download stage, not yet a complete vanilla installation pipeline. It does not yet download all libraries, native classifiers, asset indexes/assets, logging files, or Java runtimes, and it does not merge the downloaded version metadata with BEDVA's loader profile. Microsoft account authentication is deliberately separate and is not performed by this service. The API uses Mojang's public distribution metadata; a Pojav-facing UI and on-device network/storage testing are still required.
+
 ## Public API features
 
 The API currently defines:
