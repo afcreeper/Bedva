@@ -20,18 +20,16 @@ import java.util.Map;
 /**
  * Parses and indexes native Bedrock resource-pack JSON definitions.
  *
- * <p>Geometry files are additionally interpreted into typed bones, cubes,
- * pivots, rotations, and UV data. Other recognized definitions remain parsed
- * JSON for later specialized interpreters and game-version adapters.</p>
+ * <p>Geometry, render-controller, entity, and animation definitions are
+ * additionally interpreted into typed structural records. Molang-bearing
+ * values remain data until a runtime supplies the appropriate context.</p>
  */
 public final class BedrockResourceDefinitionInterpreter {
     private static final int MAX_JSON_BYTES = 4 * 1024 * 1024;
     private static final int MAX_DEFINITION_FILES = 5000;
 
     public Result interpret(BedrockPackMount pack) throws IOException {
-        if (pack == null) {
-            throw new IllegalArgumentException("pack must not be null");
-        }
+        if (pack == null) throw new IllegalArgumentException("pack must not be null");
 
         Map<String, Definition> definitions = new LinkedHashMap<String, Definition>();
         Map<String, String> textureAliases = new LinkedHashMap<String, String>();
@@ -44,19 +42,19 @@ public final class BedrockResourceDefinitionInterpreter {
         BedrockRenderControllerInterpreter.Result renderControllerResult =
                 new BedrockRenderControllerInterpreter().interpret(pack);
         diagnostics.addAll(renderControllerResult.getDiagnostics());
+        BedrockAnimationInterpreter.Result animationResult =
+                new BedrockAnimationInterpreter().interpret(pack);
+        diagnostics.addAll(animationResult.getDiagnostics());
         BedrockGeometryInterpreter geometryInterpreter = new BedrockGeometryInterpreter();
         int inspected = 0;
 
         for (String path : pack.listFiles()) {
             DefinitionType type = classify(path);
-            if (type == null) {
-                continue;
-            }
+            if (type == null) continue;
             if (++inspected > MAX_DEFINITION_FILES) {
                 diagnostics.add("Definition file limit reached (" + MAX_DEFINITION_FILES + ")");
                 break;
             }
-
             try (InputStream input = pack.openFile(path)) {
                 if (input == null) {
                     diagnostics.add(path + ": file disappeared while reading");
@@ -69,19 +67,15 @@ public final class BedrockResourceDefinitionInterpreter {
                     diagnostics.add(path + ": expected a JSON object at the root");
                     continue;
                 }
-
                 JsonObject json = parsed.getAsJsonObject();
-                Definition definition = new Definition(path, type, json);
-                definitions.put(path, definition);
-
+                definitions.put(path, new Definition(path, type, json));
                 if (type == DefinitionType.TERRAIN_TEXTURES
                         || type == DefinitionType.ITEM_TEXTURES) {
                     readTextureAliases(path, json, textureAliases, diagnostics);
                 } else if (type == DefinitionType.GEOMETRY) {
-                    BedrockGeometryInterpreter.Result geometryResult =
-                            geometryInterpreter.interpret(json);
-                    geometries.addAll(geometryResult.getGeometries());
-                    for (String diagnostic : geometryResult.getDiagnostics()) {
+                    BedrockGeometryInterpreter.Result result = geometryInterpreter.interpret(json);
+                    geometries.addAll(result.getGeometries());
+                    for (String diagnostic : result.getDiagnostics()) {
                         diagnostics.add(path + ": " + diagnostic);
                     }
                 }
@@ -91,7 +85,8 @@ public final class BedrockResourceDefinitionInterpreter {
         }
 
         return new Result(definitions, textureAliases, geometries,
-                renderControllerResult.getControllers(), entityResult.getEntities(), diagnostics);
+                renderControllerResult.getControllers(), entityResult.getEntities(),
+                animationResult.getAnimations(), diagnostics);
     }
 
     private static DefinitionType classify(String path) {
@@ -116,8 +111,7 @@ public final class BedrockResourceDefinitionInterpreter {
     }
 
     private static void readTextureAliases(String file, JsonObject root,
-                                           Map<String, String> aliases,
-                                           List<String> diagnostics) {
+            Map<String, String> aliases, List<String> diagnostics) {
         JsonElement textureData = root.get("texture_data");
         if (textureData == null || !textureData.isJsonObject()) {
             diagnostics.add(file + ": missing texture_data object");
@@ -161,8 +155,7 @@ public final class BedrockResourceDefinitionInterpreter {
         while (value.startsWith("./")) value = value.substring(2);
         if (value.startsWith("/") || value.contains("../") || value.equals("..")
                 || value.contains("//")) return null;
-        if (!value.startsWith("textures/")) value = "textures/" + value;
-        return value;
+        return value.startsWith("textures/") ? value : "textures/" + value;
     }
 
     private static String normalizeAlias(String alias) {
@@ -203,7 +196,9 @@ public final class BedrockResourceDefinitionInterpreter {
         private final DefinitionType type;
         private final JsonObject json;
         private Definition(String path, DefinitionType type, JsonObject json) {
-            this.path = path; this.type = type; this.json = json.deepCopy();
+            this.path = path;
+            this.type = type;
+            this.json = json.deepCopy();
         }
         public String getPath() { return path; }
         public DefinitionType getType() { return type; }
@@ -216,34 +211,28 @@ public final class BedrockResourceDefinitionInterpreter {
         private final List<BedrockGeometryInterpreter.Geometry> geometries;
         private final List<BedrockRenderControllerInterpreter.RenderController> renderControllers;
         private final List<BedrockEntityDefinitionInterpreter.EntityDefinition> entities;
+        private final List<BedrockAnimationInterpreter.Animation> animations;
         private final List<String> diagnostics;
 
         private Result(Map<String, Definition> definitions, Map<String, String> textureAliases,
-                       List<BedrockGeometryInterpreter.Geometry> geometries,
-                       List<BedrockRenderControllerInterpreter.RenderController> renderControllers,
-                       List<BedrockEntityDefinitionInterpreter.EntityDefinition> entities,
-                       List<String> diagnostics) {
-            this.definitions = Collections.unmodifiableMap(
-                    new LinkedHashMap<String, Definition>(definitions));
-            this.textureAliases = Collections.unmodifiableMap(
-                    new LinkedHashMap<String, String>(textureAliases));
-            this.geometries = Collections.unmodifiableList(
-                    new ArrayList<BedrockGeometryInterpreter.Geometry>(geometries));
-            this.renderControllers = Collections.unmodifiableList(
-                    new ArrayList<BedrockRenderControllerInterpreter.RenderController>(renderControllers));
-            this.entities = Collections.unmodifiableList(
-                    new ArrayList<BedrockEntityDefinitionInterpreter.EntityDefinition>(entities));
+                List<BedrockGeometryInterpreter.Geometry> geometries,
+                List<BedrockRenderControllerInterpreter.RenderController> renderControllers,
+                List<BedrockEntityDefinitionInterpreter.EntityDefinition> entities,
+                List<BedrockAnimationInterpreter.Animation> animations, List<String> diagnostics) {
+            this.definitions = Collections.unmodifiableMap(new LinkedHashMap<String, Definition>(definitions));
+            this.textureAliases = Collections.unmodifiableMap(new LinkedHashMap<String, String>(textureAliases));
+            this.geometries = Collections.unmodifiableList(new ArrayList<BedrockGeometryInterpreter.Geometry>(geometries));
+            this.renderControllers = Collections.unmodifiableList(new ArrayList<BedrockRenderControllerInterpreter.RenderController>(renderControllers));
+            this.entities = Collections.unmodifiableList(new ArrayList<BedrockEntityDefinitionInterpreter.EntityDefinition>(entities));
+            this.animations = Collections.unmodifiableList(new ArrayList<BedrockAnimationInterpreter.Animation>(animations));
             this.diagnostics = Collections.unmodifiableList(new ArrayList<String>(diagnostics));
         }
         public Map<String, Definition> getDefinitions() { return definitions; }
         public Map<String, String> getTextureAliases() { return textureAliases; }
         public List<BedrockGeometryInterpreter.Geometry> getGeometries() { return geometries; }
-        public List<BedrockRenderControllerInterpreter.RenderController> getRenderControllers() {
-            return renderControllers;
-        }
-        public List<BedrockEntityDefinitionInterpreter.EntityDefinition> getEntities() {
-            return entities;
-        }
+        public List<BedrockRenderControllerInterpreter.RenderController> getRenderControllers() { return renderControllers; }
+        public List<BedrockEntityDefinitionInterpreter.EntityDefinition> getEntities() { return entities; }
+        public List<BedrockAnimationInterpreter.Animation> getAnimations() { return animations; }
         public List<String> getDiagnostics() { return diagnostics; }
         public int getDefinitionCount() { return definitions.size(); }
     }
