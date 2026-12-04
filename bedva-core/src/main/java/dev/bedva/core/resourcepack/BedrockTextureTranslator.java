@@ -348,7 +348,7 @@ public final class BedrockTextureTranslator {
         if (value == null || value.trim().isEmpty()) {
             return null;
         }
-        String path = value.trim().replace('\\\\', '/');
+        String path = value.trim().replace('\\', '/');
         while (path.startsWith("./")) {
             path = path.substring(2);
         }
@@ -365,7 +365,7 @@ public final class BedrockTextureTranslator {
         if (alias == null || alias.trim().isEmpty()) {
             return null;
         }
-        String value = alias.toLowerCase(Locale.ROOT).replace('\\\\', '/');
+        String value = alias.toLowerCase(Locale.ROOT).replace('\\', '/');
         if (value.startsWith("/") || value.contains("../") || value.equals("..")
                 || value.contains("//") || value.endsWith("/")) {
             return null;
@@ -379,7 +379,7 @@ public final class BedrockTextureTranslator {
     }
 
     private static InputStream openSourceEntry(Path source, String entryName) throws IOException {
-        String safeName = entryName.replace('\\\\', '/');
+        String safeName = entryName.replace('\\', '/');
         if (safeName.startsWith("/") || safeName.contains("../")) {
             return null;
         }
