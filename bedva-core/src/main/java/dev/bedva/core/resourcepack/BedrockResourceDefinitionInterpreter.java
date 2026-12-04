@@ -45,6 +45,12 @@ public final class BedrockResourceDefinitionInterpreter {
         BedrockAnimationInterpreter.Result animationResult =
                 new BedrockAnimationInterpreter().interpret(pack);
         diagnostics.addAll(animationResult.getDiagnostics());
+        BedrockAnimationControllerInterpreter.Result animationControllerResult =
+                new BedrockAnimationControllerInterpreter().interpret(pack);
+        diagnostics.addAll(animationControllerResult.getDiagnostics());
+        BedrockLanguageInterpreter.Result languageResult =
+                new BedrockLanguageInterpreter().interpret(pack);
+        diagnostics.addAll(languageResult.getDiagnostics());
         BedrockGeometryInterpreter geometryInterpreter = new BedrockGeometryInterpreter();
         int inspected = 0;
 
@@ -212,6 +218,8 @@ public final class BedrockResourceDefinitionInterpreter {
         private final List<BedrockRenderControllerInterpreter.RenderController> renderControllers;
         private final List<BedrockEntityDefinitionInterpreter.EntityDefinition> entities;
         private final List<BedrockAnimationInterpreter.Animation> animations;
+        private final List<BedrockAnimationControllerInterpreter.AnimationController> animationControllers;
+        private final BedrockLanguageInterpreter.Result languages;
         private final List<String> diagnostics;
 
         private Result(Map<String, Definition> definitions, Map<String, String> textureAliases,
@@ -225,6 +233,8 @@ public final class BedrockResourceDefinitionInterpreter {
             this.renderControllers = Collections.unmodifiableList(new ArrayList<BedrockRenderControllerInterpreter.RenderController>(renderControllers));
             this.entities = Collections.unmodifiableList(new ArrayList<BedrockEntityDefinitionInterpreter.EntityDefinition>(entities));
             this.animations = Collections.unmodifiableList(new ArrayList<BedrockAnimationInterpreter.Animation>(animations));
+            this.animationControllers = Collections.unmodifiableList(new ArrayList<BedrockAnimationControllerInterpreter.AnimationController>(animationControllers));
+            this.languages = languages;
             this.diagnostics = Collections.unmodifiableList(new ArrayList<String>(diagnostics));
         }
         public Map<String, Definition> getDefinitions() { return definitions; }
@@ -233,6 +243,8 @@ public final class BedrockResourceDefinitionInterpreter {
         public List<BedrockRenderControllerInterpreter.RenderController> getRenderControllers() { return renderControllers; }
         public List<BedrockEntityDefinitionInterpreter.EntityDefinition> getEntities() { return entities; }
         public List<BedrockAnimationInterpreter.Animation> getAnimations() { return animations; }
+        public List<BedrockAnimationControllerInterpreter.AnimationController> getAnimationControllers() { return animationControllers; }
+        public BedrockLanguageInterpreter.Result getLanguages() { return languages; }
         public List<String> getDiagnostics() { return diagnostics; }
         public int getDefinitionCount() { return definitions.size(); }
     }
