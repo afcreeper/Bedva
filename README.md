@@ -32,6 +32,12 @@ The long-term architecture is version-independent where practical, with game-ver
 - `bedva-loader` — planned independent Minecraft launch and integration runtime.
 - Version adapters — planned integrations for individual Minecraft versions.
 
+## Launcher installation foundation
+
+BEDVA Core includes a platform-neutral `BedvaVersionInstaller` that can install a built BEDVA loader/bootstrap JAR as a separate Minecraft version profile. It writes an inheritance-based version JSON under `versions/bedva-<minecraft-version>-<bedva-version>/` and places the loader JAR in the local Maven-style `libraries/dev/bedva/bedva-loader/<version>/` directory. It refuses to overwrite an existing profile or a different library file.
+
+This is the installer engine foundation, not yet a complete Forge/Fabric-style downloadable installer application. A real installable release still needs a working BEDVA loader entry point, a packaged installer front end, version-specific runtime artifacts, and end-to-end launcher testing. The generated profile uses the standard `inheritsFrom` and `libraries` metadata pattern; PojavLauncher compatibility is a target but has not yet been verified on-device. The installer's filesystem operations use Java NIO and do not depend on Swing or Android UI classes.
+
 ## Public API features
 
 The API currently defines:
