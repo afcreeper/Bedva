@@ -86,6 +86,22 @@ try (BedrockPackMount pack = BedrockPackMount.open(packPath)) {
 }
 ```
 
-The entity, geometry, and render-controller interpreters validate their supported structures, apply bounded input limits, and report malformed definitions through diagnostics. They are data interpreters, not a gameplay or rendering runtime: entity components and events are not executed, Molang is not evaluated, material aliases are not resolved against a live render context, and Minecraft models are not yet selected or drawn. These systems still need game-version adapters. Other definition families are still retained as parsed JSON for their own specialized interpreters. Bedrock Script API execution is a separate runtime layer.
+The entity, geometry, and render-controller interpreters validate their supported structures, apply bounded input limits, and report malformed definitions through diagnostics. The new `MolangExpressionInterpreter` compiles and evaluates a bounded expression subset: numeric literals, variables, arithmetic, comparisons, logical operators, ternary expressions, and selected `math.*` functions. Game adapters provide context variables (for example, `query.*`) and may register additional functions. Unknown variables currently evaluate to zero; unsupported syntax and functions produce explicit errors. This is not full Bedrock Molang compatibility, and it does not execute entity components or events. Material aliases are not resolved against a live render context, and Minecraft models are not yet selected or drawn. These systems still need game-version adapters. Other definition families are still retained as parsed JSON for their own specialized interpreters. Bedrock Script API execution is a separate runtime layer.
+
+
+### Molang expression evaluation
+
+```java
+MolangExpressionInterpreter molang = new MolangExpressionInterpreter();
+MolangExpressionInterpreter.Context context =
+        new MolangExpressionInterpreter.Context()
+                .setVariable("query.health", 18)
+                .setVariable("variable.threshold", 10);
+double visible = molang.evaluate(
+        "query.health > variable.threshold && math.sin(0) == 0 ? 1 : 0",
+        context);
+```
+
+Expressions can be compiled once with `compile(...)` and evaluated repeatedly with different contexts. The interpreter enforces source, token, parser-depth, and evaluation-step limits. It does not yet implement Molang assignments, loops, statement blocks, query-specific game data, or the full built-in function catalogue.
 
 These are foundations, not a completed runtime integration. The loader still needs to wire native pack mounts into the BEDVA launch process, interpret Bedrock resource and behavior definitions, execute supported Bedrock scripts, and connect those systems to each supported Minecraft Java version.
