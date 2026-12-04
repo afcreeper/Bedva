@@ -212,13 +212,34 @@ public final class MinecraftVersionService {
     }
 
     private static HttpURLConnection openConnection(String address) throws IOException {
-        validateOfficialUrl(address);
-        HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
-        connection.setConnectTimeout(CONNECT_TIMEOUT_MILLIS);
-        connection.setReadTimeout(READ_TIMEOUT_MILLIS);
-        connection.setInstanceFollowRedirects(false);
-        connection.setRequestProperty("User-Agent", "BEDVA-Installer/0.1");
-        return connection;
+        String currentAddress = address;
+        for (int redirects = 0; redirects <= 5; redirects++) {
+            validateOfficialUrl(currentAddress);
+            HttpURLConnection connection =
+                    (HttpURLConnection) new URL(currentAddress).openConnection();
+            connection.setConnectTimeout(CONNECT_TIMEOUT_MILLIS);
+            connection.setReadTimeout(READ_TIMEOUT_MILLIS);
+            connection.setInstanceFollowRedirects(false);
+            connection.setRequestProperty("User-Agent", "BEDVA-Installer/0.1");
+
+            int status = connection.getResponseCode();
+            if (status == HttpURLConnection.HTTP_MOVED_PERM
+                    || status == HttpURLConnection.HTTP_MOVED_TEMP
+                    || status == HttpURLConnection.HTTP_SEE_OTHER
+                    || status == 307 || status == 308) {
+                String location = connection.getHeaderField("Location");
+                connection.disconnect();
+                if (location == null || redirects == 5) {
+                    throw new IOException("Minecraft download exceeded the safe redirect limit");
+                }
+                currentAddress = new URL(new URL(currentAddress), location).toString();
+                // Validate each redirect target before making another request.
+                validateOfficialUrl(currentAddress);
+                continue;
+            }
+            return connection;
+        }
+        throw new IOException("Minecraft download exceeded the safe redirect limit");
     }
 
     private static void validateOfficialUrl(String address) throws IOException {
