@@ -6,7 +6,7 @@ import java.nio.file.Path;
 import java.util.Objects;
 
 /**
- * Filesystem integration helpers for installing BEDVA into a PojavLauncher
+ * Legacy Pojav-specific facade for installing BEDVA into a PojavLauncher
  * Minecraft game directory.
  *
  * <p>PojavLauncher runs Minecraft Java Edition and uses a game directory
@@ -33,7 +33,7 @@ public final class PojavLauncherSupport {
 
     /**
      * Checks whether a directory resembles a usable Minecraft game directory
-     * for a PojavLauncher installation.
+     * for a PojavLauncher installation. This is only a structural check.
      *
      * <p>The check is intentionally structural only. It cannot prove that the
      * directory belongs to PojavLauncher or that a profile will launch.</p>

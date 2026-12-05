@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 
 /**
  * Installs a BEDVA loader JAR as a separate, inheritance-based Minecraft
- * version profile.
+ * version profile for launchers that support standard version metadata.
  *
  * <p>The installer writes standard launcher version metadata under
  * {@code versions/} and places the loader JAR in the local Maven-style
@@ -24,8 +24,9 @@ import java.util.regex.Pattern;
  * download Minecraft, or provide the loader bootstrap itself.</p>
  *
  * <p>Launchers must support the standard {@code inheritsFrom} version
- * metadata and local Maven library layout. PojavLauncher compatibility must
- * still be verified in a real Android/Pojav environment.</p>
+ * metadata and local Maven library layout. Actual compatibility depends on
+ * each launcher's metadata handling, Java runtime, and game-directory access
+ * and must be verified separately.</p>
  */
 public final class BedvaVersionInstaller {
     private static final Pattern SAFE_ID = Pattern.compile("[A-Za-z0-9._-]{1,128}");
