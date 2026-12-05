@@ -77,12 +77,12 @@ BEDVA Core includes `BedrockResourcePackScanner`. Create it with the resource-pa
 - Unpacked resource-pack folders with a root `manifest.json`.
 - `.mcpack` ZIP archives with a root `manifest.json`.
 
-The scanner reads the manifest header (name, description, UUID, and three-part version) and returns immutable `ResourcePackInfo` entries. It does not extract archives, modify pack files, or translate assets. Malformed packs are skipped; inspect `getScanErrors()` for diagnostics. Manifest reads are limited to 1 MiB.
+The scanner reads the manifest header (name, description, UUID, and three-part version) and returns immutable `ResourcePackInfo` entries. `.mcaddon` containers can be inspected separately with `BedrockAddonArchive`, which indexes the embedded packs and their manifest module/dependency metadata. It does not extract archives, modify pack files, or translate assets. Malformed packs are skipped; inspect `getScanErrors()` for diagnostics. Manifest reads are limited to 1 MiB.
 
 
 ## Add-on import foundation
 
-The core now includes `AddonImportService` for the planned main-menu **Add Add-ons** action. A Minecraft-version UI adapter can use the service's supported extension list to configure its file picker so it offers only `.mcpack` and `.mcaddon` files, then pass the selected file to `importFile(...)`. The service copies the original package into BEDVA's active add-ons directory without unpacking or modifying it, and refuses unsupported extensions or overwriting an existing file.
+The core now includes `AddonImportService` for the planned main-menu **Add Add-ons** action. It also includes `BedrockAddonArchive`, which indexes embedded `.mcpack` files in a `.mcaddon` container and reads their manifests, module types, UUIDs, versions, and dependency declarations without extracting or modifying the archive. A Minecraft-version UI adapter can use the service's supported extension list to configure its file picker so it offers only `.mcpack` and `.mcaddon` files, then pass the selected file to `importFile(...)`. The service copies the original package into BEDVA's active add-ons directory without unpacking or modifying it, and refuses unsupported extensions or overwriting an existing file.
 
 The visible Minecraft main-menu button and native file-picker screen are not yet wired: those require the still-planned Minecraft-version client adapter. This commit provides the safe import operation for that UI to call; it does not claim that the button is already visible in-game.
 
@@ -172,6 +172,6 @@ These are foundations, not a completed runtime integration. The loader still nee
 
 ### Android document-tree storage bridge
 
-The core now defines `GameDirectoryStorage`, a relative-path storage contract that an Android front end can implement with the Storage Access Framework. `GameDirectoryStorageInstaller` writes the separate BEDVA version profile and loader library through that contract, using staged files, non-replacing moves, cleanup on failure, and a 256 MiB loader-stream limit. `MJLauncherSupport` exposes this storage-based install overload alongside the existing filesystem-`Path` overload.
+The core now defines `GameDirectoryStorage`, a relative-path storage contract that an Android front end can implement with the Storage Access Framework. `GameDirectoryStorageInstaller` writes the separate BEDVA version profile and loader library through that contract, using staged files, non-replacing moves, cleanup on failure, and a 256 MiB loader-stream limit. `GameDirectoryStorageInstaller` is the storage-based installation path alongside the existing filesystem-`Path` installer.
 
 This removes the core installer's direct dependency on Java NIO paths for the SAF-based route, but it is not yet an Android SAF implementation: the Android app must still obtain the user's document-tree permission and implement the interface using document-provider operations. Provider behavior (especially rename/move semantics), MJLauncher profile refresh/discovery, and actual in-game launch still need device testing. The vanilla version, its libraries/assets, and a built loader JAR are still prerequisites; the full one-tap vanilla download pipeline is not complete.
