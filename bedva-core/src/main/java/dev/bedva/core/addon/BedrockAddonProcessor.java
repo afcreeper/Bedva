@@ -4,7 +4,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import dev.bedva.core.resourcepack.BedrockBehaviorPackInterpreter;
 import dev.bedva.core.resourcepack.BedrockResourceDefinitionInterpreter;
 
 import java.io.IOException;
@@ -12,6 +11,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.DirectoryStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -60,6 +60,37 @@ public final class BedrockAddonProcessor {
             archiveDiagnostics.add("No embedded packs could be opened and interpreted.");
         }
         return new AddonResult(packs, resolveDependencies(packs), archiveDiagnostics);
+    }
+
+    /**
+     * Imports a selected package and immediately sends the imported copy through
+     * the same interpreter pipeline.
+     */
+    public ImportedAddon importAndProcess(AddonImportService importer, Path selectedFile)
+            throws IOException {
+        if (importer == null) throw new IllegalArgumentException("importer must not be null");
+        Path imported = importer.importFile(selectedFile);
+        return new ImportedAddon(imported, process(imported));
+    }
+
+    /**
+     * Processes every recognized package in the BEDVA add-ons directory.
+     * One malformed package is reported without preventing other packages
+     * from being processed.
+     */
+    public DirectoryResult processDirectory(Path addonDirectory) throws IOException {
+        BedrockAddonManager manager = new BedrockAddonManager(addonDirectory);
+        List<AddonInfo> discovered = manager.scan();
+        List<ImportedAddon> processed = new ArrayList<ImportedAddon>();
+        List<String> diagnostics = new ArrayList<String>();
+        for (AddonInfo addon : discovered) {
+            try {
+                processed.add(new ImportedAddon(addon.getPath(), process(addon.getPath())));
+            } catch (IOException | RuntimeException exception) {
+                diagnostics.add(addon.getFileName() + ": " + safeMessage(exception));
+            }
+        }
+        return new DirectoryResult(processed, diagnostics);
     }
 
     private PackResult interpret(BedrockPackMount mount, String source) throws IOException {
@@ -249,6 +280,25 @@ public final class BedrockAddonProcessor {
         String message = exception.getMessage();
         return message == null || message.trim().isEmpty()
                 ? exception.getClass().getSimpleName() : message;
+    }
+
+    public static final class ImportedAddon {
+        private final Path path;
+        private final AddonResult result;
+        private ImportedAddon(Path path, AddonResult result) { this.path = path; this.result = result; }
+        public Path getPath() { return path; }
+        public AddonResult getResult() { return result; }
+    }
+
+    public static final class DirectoryResult {
+        private final List<ImportedAddon> addons;
+        private final List<String> diagnostics;
+        private DirectoryResult(List<ImportedAddon> addons, List<String> diagnostics) {
+            this.addons = Collections.unmodifiableList(new ArrayList<ImportedAddon>(addons));
+            this.diagnostics = Collections.unmodifiableList(new ArrayList<String>(diagnostics));
+        }
+        public List<ImportedAddon> getAddons() { return addons; }
+        public List<String> getDiagnostics() { return diagnostics; }
     }
 
     public static final class AddonResult {

@@ -162,7 +162,7 @@ public final class BedrockAddonArchive implements AutoCloseable {
             String name = readText(header.get("name"), "header.name");
             String description = readText(header.get("description"), "header.description");
             UUID uuid = UUID.fromString(requiredString(header, "uuid"));
-            List<Integer> version = readVersion(requiredArray(header, "version"));
+            List<Integer> version = readVersion(header.get("version"));
             List<ModuleInfo> modules = new ArrayList<ModuleInfo>();
             JsonArray moduleArray = requiredArray(root, "modules");
             for (JsonElement element : moduleArray) {
@@ -170,7 +170,7 @@ public final class BedrockAddonArchive implements AutoCloseable {
                 JsonObject module = element.getAsJsonObject();
                 String type = requiredString(module, "type");
                 UUID moduleUuid = UUID.fromString(requiredString(module, "uuid"));
-                List<Integer> moduleVersion = readVersion(requiredArray(module, "version"));
+                List<Integer> moduleVersion = readVersion(module.get("version"));
                 modules.add(new ModuleInfo(type, moduleUuid, moduleVersion));
             }
             List<Dependency> dependencies = new ArrayList<Dependency>();
@@ -179,8 +179,14 @@ public final class BedrockAddonArchive implements AutoCloseable {
                 for (JsonElement element : dependencyElement.getAsJsonArray()) {
                     if (!element.isJsonObject()) continue;
                     JsonObject dependency = element.getAsJsonObject();
-                    String dependencyUuid = requiredString(dependency, "uuid");
-                    List<Integer> dependencyVersion = readVersion(requiredArray(dependency, "version"));
+                    JsonElement uuidElement = dependency.get("uuid");
+                    // module_name dependencies refer to built-in Script API modules.
+                    if (uuidElement == null) continue;
+                    if (!uuidElement.isJsonPrimitive() || !uuidElement.getAsJsonPrimitive().isString()) {
+                        throw new IOException("dependency uuid must be a string");
+                    }
+                    String dependencyUuid = uuidElement.getAsString();
+                    List<Integer> dependencyVersion = readVersion(dependency.get("version"));
                     dependencies.add(new Dependency(UUID.fromString(dependencyUuid), dependencyVersion));
                 }
             }
@@ -190,20 +196,38 @@ public final class BedrockAddonArchive implements AutoCloseable {
         }
     }
 
-    private static List<Integer> readVersion(JsonArray array) throws IOException {
-        if (array.size() != 3) throw new IOException("version must contain three numbers");
+    private static List<Integer> readVersion(JsonElement value) throws IOException {
         List<Integer> result = new ArrayList<Integer>(3);
-        for (JsonElement value : array) {
-            if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) {
-                throw new IOException("version components must be integers");
+        if (value != null && value.isJsonArray()) {
+            JsonArray array = value.getAsJsonArray();
+            if (array.size() != 3) throw new IOException("version must contain three numbers");
+            for (JsonElement part : array) {
+                if (!part.isJsonPrimitive() || !part.getAsJsonPrimitive().isNumber()) {
+                    throw new IOException("version components must be integers");
+                }
+                int number = part.getAsInt();
+                if (number < 0 || part.getAsDouble() != number) {
+                    throw new IOException("version components must be non-negative integers");
+                }
+                result.add(Integer.valueOf(number));
             }
-            int number = value.getAsInt();
-            if (number < 0 || value.getAsDouble() != number) {
-                throw new IOException("version components must be non-negative integers");
-            }
-            result.add(Integer.valueOf(number));
+            return result;
         }
-        return result;
+        if (value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString()) {
+            String[] parts = value.getAsString().split("\\\\.");
+            if (parts.length != 3) throw new IOException("version string must use major.minor.patch");
+            for (String part : parts) {
+                try {
+                    int number = Integer.parseInt(part);
+                    if (number < 0) throw new NumberFormatException();
+                    result.add(Integer.valueOf(number));
+                } catch (NumberFormatException exception) {
+                    throw new IOException("version string must contain numeric major.minor.patch", exception);
+                }
+            }
+            return result;
+        }
+        throw new IOException("version must be a three-part array or semantic version string");
     }
 
     private static JsonObject requiredObject(JsonObject parent, String key) throws IOException {

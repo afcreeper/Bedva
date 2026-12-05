@@ -94,7 +94,7 @@ The desktop module also includes `SwingAddonFilePicker`, a Swing file chooser th
 
 ## Connected add-on processing pipeline
 
-`BedrockAddonProcessor` connects the package and interpreter foundations into one structural processing entry point. Call `process(Path)` with an unpacked pack directory, a standalone `.mcpack`, or a `.mcaddon` containing embedded `.mcpack` files.
+`BedrockAddonProcessor` connects the package and interpreter foundations into one structural processing entry point. Call `process(Path)` with an unpacked pack directory, a standalone `.mcpack`, or a `.mcaddon` containing embedded `.mcpack` files. `BedrockAddonManager` implements the public `AddonManager` discovery API for `.mcpack` and `.mcaddon` files in the add-ons folder. `importAndProcess(...)` connects `AddonImportService` directly to processing, while `processDirectory(...)` scans and processes all recognized packages in that folder.
 
 The processor reads each pack manifest and routes modules by type: `data`, `script`, and legacy `client_data` modules are sent to `BedrockBehaviorPackInterpreter`; `resources` modules are sent to `BedrockResourceDefinitionInterpreter`. For a `.mcaddon`, `BedrockAddonArchive` indexes the embedded packs and `BedrockPackMount.openEmbedded(...)` mounts each nested archive in place, without extracting it. The processor also reports pack UUID dependencies and whether each required pack is present in the same import.
 
