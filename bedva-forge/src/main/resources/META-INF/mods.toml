@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[52,)"
+license="BEDVA Proprietary License"
+
+[[mods]]
+modId="bedva"
+version="${version}"
+displayName="BEDVA"
+description='''
+Bedrock content. Java worlds.
+A compatibility platform for selected Bedrock add-on content in Minecraft Java Edition.
+'''
+
+[[dependencies.bedva]]
+modId="forge"
+mandatory=true
+versionRange="[52,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.bedva]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="BOTH"

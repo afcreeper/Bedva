@@ -2,7 +2,7 @@
 
 **Bedrock content. Java worlds.**
 
-BEDVA is an independent Minecraft Java Edition loader and compatibility platform intended to make selected Minecraft Bedrock add-on content usable in Java Edition.
+BEDVA is a Minecraft Java Edition mod and compatibility platform intended to make selected Minecraft Bedrock add-on content usable in Java Edition. The initial integration targets Minecraft Forge; BEDVA Core remains independent of Forge so its add-on processing and scripting systems can be reused across supported game versions.
 
 ## Project status
 
@@ -10,7 +10,7 @@ BEDVA is at the foundation stage. The repository contains an initial public Java
 
 ## Goals
 
-- Install and launch Minecraft through BEDVA's own loader runtime.
+- Load BEDVA through Minecraft Forge, with an independent BEDVA Core for add-on processing and scripting.
 - Automatically create an `addons` directory in the active Minecraft game directory.
 - Inspect and import Bedrock `.mcpack` and `.mcaddon` archives.
 - Discover Bedrock resource packs and read their `manifest.json` metadata.
@@ -29,22 +29,21 @@ The long-term architecture is version-independent where practical, with game-ver
 
 - `bedva-api` — public interfaces and data types for BEDVA extensions.
 - `bedva-core` — platform-neutral foundation shared by loader and compatibility implementations.
-- `bedva-loader` — Java 8-bytecode bootstrap JAR for the Minecraft 1.16.5 launch smoke test; the full loader runtime is still under development.
-- Version adapters — planned integrations for individual Minecraft versions.
+- `bedva-forge` — initial Forge mod integration, targeting Minecraft 1.21.1 and Java 21.
+- `bedva-loader` — legacy standalone bootstrap experiment for Minecraft 1.16.5; it is not the primary launch path in the Forge-based architecture.
+- Version adapters — planned internal adapters for Minecraft versions supported through the selected Forge loader.
 
-## Launcher-independent installation architecture
+## Forge-based installation architecture
 
-BEDVA is a Minecraft Java Edition loader, not a launcher-specific mod. Its installer and runtime should work independently of which launcher starts the game. The launcher remains responsible for account authentication, Java runtime selection, game startup, and its own profile management.
+BEDVA is initially distributed as a Minecraft Forge mod. Users install a compatible Forge profile once and place the BEDVA mod JAR in that profile's `mods/` directory. BEDVA bug-fix releases can then update the BEDVA JAR without reinstalling the Minecraft version. The launcher remains responsible for account authentication, Java runtime selection, game startup, and profile management. BEDVA does not bypass launcher authentication.
 
-`BedvaVersionInstaller` installs BEDVA as a separate inheritance-based Minecraft version profile. It writes version metadata under `versions/bedva-<minecraft-version>-<bedva-version>/` and places the loader JAR in the standard Maven-style `libraries/dev/bedva/bedva-loader/<version>/` location. It refuses to overwrite an existing profile or a different library file. `LauncherCompatibility` provides a generic filesystem boundary and conservative directory check; it does not identify or contain code for any particular launcher.
+`BedvaVersionInstaller` and the standalone bootstrap are retained as earlier installation experiments, but they are not the primary installation route for the Forge-based direction. The intended user installation is a compatible Forge profile plus the BEDVA mod JAR in `mods/`. `LauncherCompatibility` remains a generic filesystem boundary; it does not identify or contain code for any particular launcher.
 
 The Android-compatible `GameDirectoryStorage` interface abstracts relative file operations, and `GameDirectoryStorageInstaller` uses it to write the same profile without requiring a Java NIO `Path`. An Android front end can implement this interface with the Storage Access Framework after the user grants access to the game directory. This is a platform storage adapter, not a launcher adapter.
 
 The architecture deliberately has no `MJLauncherSupport` or `PojavLauncherSupport` classes. MJLauncher, PojavLauncher, the official Minecraft Launcher, Prism Launcher, MultiMC, ATLauncher, GDLauncher, Modrinth App, and CurseForge are potential environments to test—not separate BEDVA implementations. Each remains unverified until BEDVA's profile is discovered and the game actually launches there. BEDVA must not bypass launcher authentication or silently edit undocumented launcher databases.
 
-A minimal `bedva-loader` bootstrap module provides a Java 8-compatible entry point for the Minecraft 1.16.5 launch smoke test. It creates the `addons/` and `bedva/logs/` directories, writes a bootstrap log, and delegates to the vanilla Minecraft client entry point. Use `dev.bedva.loader.BedvaBootstrap` as the profile main class. This is only a smoke-test bootstrap: it does not load Bedrock add-ons, add in-game UI, or implement the full BEDVA runtime. The source module can be built with `gradle :bedva-loader:jar`; no compiled JAR or launcher test is claimed by this repository documentation.
-
-This remains an installer foundation, not a complete Forge/Fabric-style installer application. A release still needs the complete vanilla library/native/asset download pipeline, a packaged front end, a working BEDVA runtime, and end-to-end testing in each target launcher.
+The legacy `bedva-loader` bootstrap remains in the repository for reference, but it is not used by the Forge integration. The initial Forge module is an integration scaffold: it registers BEDVA with Forge but does not yet connect the existing add-on processors, JavaScript runtime, or in-game UI to Minecraft. No successful Forge build or in-game launch is claimed yet.
 
 ## Full version installation planning
 
@@ -215,3 +214,10 @@ These are foundations, not a completed runtime integration. The loader still nee
 The core now defines `GameDirectoryStorage`, a relative-path storage contract that an Android front end can implement with the Storage Access Framework. `GameDirectoryStorageInstaller` writes the separate BEDVA version profile and loader library through that contract, using staged files, non-replacing moves, cleanup on failure, and a 256 MiB loader-stream limit. `GameDirectoryStorageInstaller` is the storage-based installation path alongside the existing filesystem-`Path` installer.
 
 This removes the core installer's direct dependency on Java NIO paths for the SAF-based route, but it is not yet an Android SAF implementation: the Android app must still obtain the user's document-tree permission and implement the interface using document-provider operations. Provider behavior (especially rename/move semantics), MJLauncher profile refresh/discovery, and actual in-game launch still need device testing. The vanilla version, its libraries/assets, and a built loader JAR are still prerequisites; the full one-tap vanilla download pipeline is not complete.
+
+
+## Initial Forge integration
+
+The first loader integration is **Minecraft Forge 1.21.1**, using Java 21 to match the current BEDVA Core toolchain. The new `bedva-forge` module contains the ForgeGradle build configuration, `META-INF/mods.toml` metadata, and the `@Mod("bedva")` entry point. It depends on `bedva-core` and `bedva-api`; those modules must remain free of Forge imports.
+
+Forge 1.21.1 is the first development target, not a promise that one Forge build supports every Minecraft release or snapshot. Older releases and snapshots require their own compatible Forge versions and integration work. The immediate goal is to prove the Forge 1.21.1 mod loads, then connect the BEDVA Core pipeline to the game.

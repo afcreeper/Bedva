@@ -8,5 +8,6 @@ allprojects {
 
     repositories {
         mavenCentral()
+        maven("https://maven.minecraftforge.net/")
     }
 }

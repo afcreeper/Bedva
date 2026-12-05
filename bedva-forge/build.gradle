@@ -1,0 +1,38 @@
+plugins {
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+}
+
+group = 'dev.bedva'
+version = '0.1.0-SNAPSHOT'
+
+base {
+    archivesName = 'bedva-forge'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+minecraft {
+    mappings channel: 'official', version: '1.21.1'
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:1.21.1-52.1.21"
+    implementation project(':bedva-api')
+    implementation project(':bedva-core')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/mods.toml') {
+        expand 'version': project.version
+    }
+}
