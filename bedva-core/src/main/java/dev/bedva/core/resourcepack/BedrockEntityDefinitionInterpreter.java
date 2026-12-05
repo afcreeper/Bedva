@@ -38,7 +38,8 @@ public final class BedrockEntityDefinitionInterpreter {
 
         for (String path : pack.listFiles()) {
             String lower = path.toLowerCase(Locale.ROOT);
-            if (!(lower.startsWith("entity/") || lower.startsWith("entities/"))\n                    || !lower.endsWith(".json")) continue;
+            if (!(lower.startsWith("entity/") || lower.startsWith("entities/"))
+                    || !lower.endsWith(".json")) continue;
             if (++inspected > MAX_FILES) {
                 diagnostics.add("Entity definition file limit reached (" + MAX_FILES + ")");
                 break;
