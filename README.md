@@ -92,6 +92,39 @@ The main-menu import workflow now also has a platform-neutral `MainMenuAddonImpo
 
 The desktop module also includes `SwingAddonFilePicker`, a Swing file chooser that disables the all-files option, permits only the supported `.mcpack` and `.mcaddon` suffixes, and returns the selected path or cancellation to the import controller. It is a reusable desktop picker implementation; the Minecraft main-menu button still requires a version-specific client adapter to instantiate and connect these pieces.
 
+## Connected add-on processing pipeline
+
+`BedrockAddonProcessor` connects the package and interpreter foundations into one structural processing entry point. Call `process(Path)` with an unpacked pack directory, a standalone `.mcpack`, or a `.mcaddon` containing embedded `.mcpack` files.
+
+The processor reads each pack manifest and routes modules by type: `data`, `script`, and legacy `client_data` modules are sent to `BedrockBehaviorPackInterpreter`; `resources` modules are sent to `BedrockResourceDefinitionInterpreter`. For a `.mcaddon`, `BedrockAddonArchive` indexes the embedded packs and `BedrockPackMount.openEmbedded(...)` mounts each nested archive in place, without extracting it. The processor also reports pack UUID dependencies and whether each required pack is present in the same import.
+
+Example:
+
+```java
+BedrockAddonProcessor processor = new BedrockAddonProcessor();
+BedrockAddonProcessor.AddonResult result = processor.process(addonPath);
+
+for (BedrockAddonProcessor.PackResult pack : result.getPacks()) {
+    System.out.println(pack.getName() + " " + pack.getVersion());
+    if (pack.hasBehaviorContent()) {
+        System.out.println("Behavior definitions: "
+                + pack.getBehavior().getDefinitionCount());
+    }
+    if (pack.hasResourceContent()) {
+        System.out.println("Resource definitions: "
+                + pack.getResources().getDefinitionCount());
+    }
+    for (String diagnostic : pack.getDiagnostics()) {
+        System.out.println(diagnostic);
+    }
+}
+for (BedrockAddonProcessor.DependencyStatus dependency : result.getDependencies()) {
+    System.out.println(dependency.getMessage());
+}
+```
+
+This joins importable package formats to the existing JSON interpreters; it is not yet a live game runtime. Bedrock Script API code is not executed, dependency resolution does not download missing packs, and parsed definitions are not yet applied to Minecraft entities, blocks, items, models, textures, or sounds. The current `.mcaddon` archive index supports embedded `.mcpack` entries; other composite entries such as `.mcworld` are not processed by this pipeline.
+
 ## Native Bedrock behavior-pack interpreter
 
 `BedrockBehaviorPackInterpreter` reads common gameplay definition families from a mounted Bedrock pack: loot tables, recipes, spawn rules, trading definitions, item definitions, and block definitions. It preserves each JSON definition, records its source path and category, and extracts identifiers from item/block descriptions when available. It also exposes typed entity definitions and a typed index of their components, component groups, and event response entries through `BedrockEntityBehaviorInterpreter`. Input is bounded (4 MiB per JSON file and 5,000 indexed definition files), and malformed files are reported through diagnostics.
