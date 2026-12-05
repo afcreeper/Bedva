@@ -5,19 +5,16 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Describes the Bedrock JavaScript API modules recognized by BEDVA.
- *
- * <p>This is a compatibility catalogue, not an implementation of the
- * Minecraft Script API. Entries remain PLANNED until a runtime adapter
- * implements and tests their behavior.</p>
+ * Describes the Bedrock JavaScript API modules recognized by Bedva.
+ * Support status reflects the shared core and current game adapters.
  */
 public final class BedrockScriptApi {
     private BedrockScriptApi() { }
 
     public static List<ApiModule> getKnownModules() {
         return Collections.unmodifiableList(Arrays.asList(
-                new ApiModule("@minecraft/server", "Core world, entity, block, item and system APIs",
-                        SupportStatus.PLANNED),
+                new ApiModule("@minecraft/server", "Partial: messaging, playerSpawn subscription, and system.run",
+                        SupportStatus.PARTIAL),
                 new ApiModule("@minecraft/server-ui", "Forms and player-facing UI APIs",
                         SupportStatus.PLANNED),
                 new ApiModule("@minecraft/server-admin", "Administrative APIs",

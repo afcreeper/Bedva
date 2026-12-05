@@ -19,9 +19,9 @@ import java.util.Map;
 /**
  * Structurally indexes common Bedrock behavior-pack definition files.
  *
- * <p>This interpreter preserves authored JSON and extracts stable identifiers
- * where their schema is known. It does not execute recipes, loot conditions,
- * spawn rules, item components, block components, entity events, or gameplay.</p>
+ * <p>Preserves authored JSON and extracts identifiers from both modern
+ * minecraft:block/minecraft:item wrappers and older root-level descriptions.
+ * It does not execute component behavior or gameplay.</p>
  */
 public final class BedrockBehaviorPackInterpreter {
     private static final int MAX_JSON_BYTES = 4 * 1024 * 1024;
@@ -86,7 +86,8 @@ public final class BedrockBehaviorPackInterpreter {
     }
 
     private static String readIdentifier(JsonObject json, DefinitionType type) {
-        JsonElement description = json.get("description");
+        JsonObject content = unwrap(json, type);
+        JsonElement description = content.get("description");
         if ((type == DefinitionType.ITEM || type == DefinitionType.BLOCK)
                 && description != null && description.isJsonObject()) {
             JsonElement identifier = description.getAsJsonObject().get("identifier");
@@ -95,12 +96,22 @@ public final class BedrockBehaviorPackInterpreter {
                 return identifier.getAsString();
             }
         }
-        JsonElement identifier = json.get("identifier");
+        JsonElement identifier = content.get("identifier");
         if (identifier != null && identifier.isJsonPrimitive()
                 && identifier.getAsJsonPrimitive().isString()) {
             return identifier.getAsString();
         }
         return null;
+    }
+
+    /** Returns the inner minecraft:item or minecraft:block object when present. */
+    public static JsonObject unwrap(JsonObject json, DefinitionType type) {
+        if (json == null || type == null) return json;
+        String key = type == DefinitionType.ITEM ? "minecraft:item"
+                : type == DefinitionType.BLOCK ? "minecraft:block" : null;
+        if (key == null) return json;
+        JsonElement wrapped = json.get(key);
+        return wrapped != null && wrapped.isJsonObject() ? wrapped.getAsJsonObject() : json;
     }
 
     private static byte[] readBounded(InputStream input) throws IOException {
