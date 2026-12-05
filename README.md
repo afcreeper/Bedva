@@ -178,3 +178,10 @@ double visible = molang.evaluate(
 Expressions can be compiled once with `compile(...)` and evaluated repeatedly with different contexts. The interpreter enforces source, token, parser-depth, and evaluation-step limits. It does not yet implement Molang assignments, loops, statement blocks, query-specific game data, or the full built-in function catalogue.
 
 These are foundations, not a completed runtime integration. The loader still needs to wire native pack mounts into the BEDVA launch process, interpret Bedrock resource and behavior definitions, execute supported Bedrock scripts, and connect those systems to each supported Minecraft Java version.
+
+
+### Android document-tree storage bridge
+
+The core now defines `GameDirectoryStorage`, a relative-path storage contract that an Android front end can implement with the Storage Access Framework. `GameDirectoryStorageInstaller` writes the separate BEDVA version profile and loader library through that contract, using staged files, non-replacing moves, cleanup on failure, and a 256 MiB loader-stream limit. `MJLauncherSupport` exposes this storage-based install overload alongside the existing filesystem-`Path` overload.
+
+This removes the core installer's direct dependency on Java NIO paths for the SAF-based route, but it is not yet an Android SAF implementation: the Android app must still obtain the user's document-tree permission and implement the interface using document-provider operations. Provider behavior (especially rename/move semantics), MJLauncher profile refresh/discovery, and actual in-game launch still need device testing. The vanilla version, its libraries/assets, and a built loader JAR are still prerequisites; the full one-tap vanilla download pipeline is not complete.
