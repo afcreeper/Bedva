@@ -214,7 +214,7 @@ public final class BedrockAddonArchive implements AutoCloseable {
             return result;
         }
         if (value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString()) {
-            String[] parts = value.getAsString().split("\\\\.");
+            String[] parts = value.getAsString().split("\\.");
             if (parts.length != 3) throw new IOException("version string must use major.minor.patch");
             for (String part : parts) {
                 try {
