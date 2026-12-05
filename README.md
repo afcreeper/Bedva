@@ -40,6 +40,12 @@ A minimal `bedva-loader` bootstrap module now produces `bedva-loader-0.1.0-SNAPS
 
 This is the installer engine foundation, not yet a complete Forge/Fabric-style downloadable installer application. A real installable release still needs a working BEDVA loader entry point, a packaged installer front end, version-specific runtime artifacts, and end-to-end launcher testing. The generated profile uses the standard `inheritsFrom` and `libraries` metadata pattern; PojavLauncher compatibility is a target but has not yet been verified on-device. The installer's filesystem operations use Java NIO and do not depend on Swing or Android UI classes.
 
+## MJLauncher integration foundation
+
+BEDVA now includes `MJLauncherSupport`, an MJLauncher-oriented facade over the standard version-profile installer. The Android front end supplies the confirmed MJLauncher game directory; BEDVA does not guess private storage paths or edit undocumented launcher databases. The facade checks that the directory is readable/writable and installs the separate BEDVA version metadata and loader library through the existing installer.
+
+This is an initial filesystem integration boundary, not a completed Forge-style one-tap installer. The selected vanilla base version and built BEDVA loader JAR must already be present. The full Mojang library/native/asset download pipeline, Android Storage Access Framework document-provider adapter, MJLauncher profile refresh/discovery behavior, and actual game launch test remain outstanding. A positive directory check does not mean MJLauncher has accepted or launched the profile. MJLauncher is the next on-device validation target; it is not yet certified.
+
 ## Launcher-neutral compatibility foundation
 
 BEDVA targets Minecraft Java launchers generally, not PojavLauncher alone. `LauncherCompatibility` is the launcher-neutral filesystem/profile boundary. It checks a user-supplied game directory and installs the standard BEDVA inheritance-based version profile through `BedvaVersionInstaller`. It does not hardcode launcher directories or assume that every launcher interprets version metadata identically.
@@ -48,7 +54,7 @@ The profile installer is intended for launchers that support the standard Minecr
 
 BEDVA's core remains launcher-independent. Launcher-specific front ends/adapters may be added for directory discovery, profile import/refresh, Java runtime selection, and platform storage access. Authentication stays with the launcher; BEDVA must not bypass Microsoft account authentication. Android Storage Access Framework URIs require a platform storage adapter and cannot automatically be treated as Java `Path` objects.
 
-PojavLauncher remains the primary test target because it is the available test environment, but it is not the architecture's only target. No launcher is certified until installation and actual game launch have been tested with that launcher.
+PojavLauncher and MJLauncher are Android test targets, alongside desktop launchers. MJLauncher is the next on-device validation target. No launcher is certified until installation, profile discovery, and actual game launch have been tested with that launcher.
 
 ## Full version installation planning
 
