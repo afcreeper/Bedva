@@ -2,6 +2,10 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
 
+// Embed Bedva's platform-neutral modules and selected runtime libraries so the
+// distributed mod JAR does not depend on development-only Gradle classpaths.
+jarJar.enable()
+
 group = 'dev.bedva'
 version = '0.1.0-SNAPSHOT'
 
@@ -23,6 +27,28 @@ dependencies {
     minecraft "net.minecraftforge:forge:1.21.1-52.1.21"
     implementation project(':bedva-api')
     implementation project(':bedva-core')
+
+    // Runtime libraries used by Bedva Core. Forge Jar-in-Jar keeps them
+    // available when users install only the Bedva mod JAR.
+    minecraftLibrary 'com.google.code.gson:gson:2.11.0'
+    minecraftLibrary 'org.graalvm.polyglot:polyglot:25.3.4.1'
+    minecraftLibrary 'org.graalvm.polyglot:js-community:25.3.4.1'
+}
+
+jarJar.fromRuntimeConfiguration()
+
+jarJar {
+    dependencies {
+        include(dependency('com.google.code.gson.*'))
+        include(dependency('org.graalvm.*'))
+    }
+}
+
+// Include the project module bytecode in the main mod artifact. Their external
+// runtime libraries are embedded separately through Forge's Jar-in-Jar system.
+jar {
+    from project(':bedva-api').sourceSets.main.output
+    from project(':bedva-core').sourceSets.main.output
 }
 
 tasks.withType(JavaCompile).configureEach {

@@ -43,7 +43,9 @@ The Android-compatible `GameDirectoryStorage` interface abstracts relative file 
 
 The architecture deliberately has no `MJLauncherSupport` or `PojavLauncherSupport` classes. MJLauncher, PojavLauncher, the official Minecraft Launcher, Prism Launcher, MultiMC, ATLauncher, GDLauncher, Modrinth App, and CurseForge are potential environments to test—not separate Bedva implementations. Each remains unverified until Bedva's profile is discovered and the game actually launches there. Bedva must not bypass launcher authentication or silently edit undocumented launcher databases.
 
-The legacy `bedva-loader` bootstrap remains in the repository for reference, but it is not used by the Forge integration. The initial Forge module is an integration scaffold: it registers Bedva with Forge but does not yet connect the existing add-on processors, JavaScript runtime, or in-game UI to Minecraft. No successful Forge build or in-game launch is claimed yet.
+The legacy `bedva-loader` bootstrap remains in the repository for reference, but it is not used by the Forge integration. The Forge entry point now creates the active instance's `addons` directory and registers server lifecycle hooks. When an integrated or dedicated server starts, `BedvaForgeRuntime` calls `BedrockAddonProcessor.processDirectory(...)`, indexes installed `.mcpack` and `.mcaddon` content, and reports pack metadata and diagnostics in the log. The module embeds the API/Core class outputs and uses Forge Jar-in-Jar for selected Gson and GraalVM runtime dependencies so the installed mod is not dependent on a development-only Gradle classpath.
+
+This is a real Forge-to-Core lifecycle connection, but it is not yet live gameplay compatibility: parsed definitions are not applied to Minecraft entities, blocks, items, rendering, or world state; Bedrock Script API modules are not exposed to scripts; and no in-game add-on management screen exists. The project has not yet been compiled or launched in a Forge client/server test, so packaging and runtime behavior still require verification.
 
 ## Full version installation planning
 
