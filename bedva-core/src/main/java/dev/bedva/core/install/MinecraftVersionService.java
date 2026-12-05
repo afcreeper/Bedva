@@ -103,6 +103,22 @@ public final class MinecraftVersionService {
     }
 
     /**
+     * Fetches the full official version metadata and builds a download plan.
+     * The plan describes candidate libraries and assets; platform rule
+     * evaluation and downloading are performed by later installer stages.
+     */
+    public MinecraftInstallationPlan fetchInstallationPlan(VersionEntry version)
+            throws IOException {
+        Objects.requireNonNull(version, "version");
+        validateOfficialUrl(version.getMetadataUrl());
+        JsonObject metadata = fetchJson(version.getMetadataUrl());
+        if (!version.getId().equals(stringValue(metadata, "id"))) {
+            throw new IOException("Version metadata ID did not match the selected version");
+        }
+        return MinecraftInstallationPlan.fromMetadata(metadata);
+    }
+
+    /**
      * Downloads the selected Minecraft client JAR to versions/<id>/<id>.jar.
      * Existing files are reused only when their size and SHA-1 match Mojang's
      * metadata. A failed or interrupted download never replaces a good file.

@@ -44,6 +44,12 @@ This is the installer engine foundation, not yet a complete Forge/Fabric-style d
 
 The core intentionally has no Android SDK dependency. A future Android/Pojav front end must resolve or request access to the actual game directory and pass an accessible filesystem path to this API. If the user selects a directory through Android's Storage Access Framework, the Android layer must bridge that URI to accessible file operations; a document URI is not automatically a Java `Path`. This integration is a filesystem/profile foundation only: it does not yet install the complete vanilla library and asset set, provide a BEDVA bootstrap runtime, modify PojavLauncher itself, or prove that Pojav can launch the generated profile. On-device testing remains required.
 
+## Full version installation planning
+
+`MinecraftInstallationPlan` now reads the selected version's official metadata and describes the client JAR, library artifact candidates, native classifier candidates, asset-index file, and client logging configuration. It validates HTTPS distribution URLs, SHA-1 values, file sizes, and relative artifact paths before exposing an immutable plan. `MinecraftVersionService.fetchInstallationPlan(...)` obtains the metadata directly from the official version entry.
+
+This is a planning foundation, not a complete download/install implementation. Library `rules` are not yet evaluated, native classifiers are candidates rather than selected platform binaries, and the asset index's individual objects are not yet expanded or downloaded. The next installer stage must implement Android/Linux platform selection, bounded parallel downloads with hash verification, asset-object downloads, and a complete launch profile. No Pojav launch compatibility is claimed until tested on-device.
+
 ## Official Minecraft version metadata and client download
 
 `MinecraftVersionService` connects to Mojang's official Java Edition version manifest at `https://piston-meta.mojang.com/mc/game/version_manifest_v2.json`. It can list published versions, retrieve the selected version's metadata, and download that version's client JAR into `versions/<version>/<version>.jar`. The client download is checked against the official metadata's expected file size and SHA-1 before it is accepted. Downloads use HTTPS, bounded metadata reads, timeouts, temporary files, and an official Mojang-host allowlist.
