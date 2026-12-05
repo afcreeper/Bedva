@@ -92,6 +92,13 @@ The main-menu import workflow now also has a platform-neutral `MainMenuAddonImpo
 
 The desktop module also includes `SwingAddonFilePicker`, a Swing file chooser that disables the all-files option, permits only the supported `.mcpack` and `.mcaddon` suffixes, and returns the selected path or cancellation to the import controller. It is a reusable desktop picker implementation; the Minecraft main-menu button still requires a version-specific client adapter to instantiate and connect these pieces.
 
+## Bedrock JavaScript Script API foundation
+
+`BedrockScriptModuleInterpreter` now inspects behavior-pack manifests for `script` modules. It validates each declared entry path, reads bounded JavaScript entry-point source, records discovered `.js`/`.mjs` files, and captures `module_name` dependencies such as `@minecraft/server`. `BedrockAddonProcessor` exposes the result through `PackResult.getScripts()`.
+
+`BedrockScriptApi` lists known Bedrock API modules and their current compatibility status. All modules are marked **PLANNED**: this is an API roadmap, not a claim that scripts can already execute.
+
+**Important limitation:** BEDVA does not yet execute JavaScript, resolve ECMAScript imports, provide the `@minecraft/server` module, schedule game-thread callbacks, or connect script calls to Minecraft gameplay. The next runtime stage needs a sandboxed JavaScript engine plus a version-adapter bridge for world/entity/player operations. JavaScript and Java are separate languages; Java can host a JavaScript engine, but JavaScript is not a Java dialect.
 ## Connected add-on processing pipeline
 
 `BedrockAddonProcessor` connects the package and interpreter foundations into one structural processing entry point. Call `process(Path)` with an unpacked pack directory, a standalone `.mcpack`, or a `.mcaddon` containing embedded `.mcpack` files. `BedrockAddonManager` implements the public `AddonManager` discovery API for `.mcpack` and `.mcaddon` files in the add-ons folder. `importAndProcess(...)` connects `AddonImportService` directly to processing, while `processDirectory(...)` scans and processes all recognized packages in that folder.

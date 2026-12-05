@@ -124,6 +124,7 @@ public final class BedrockAddonProcessor {
 
         BedrockBehaviorPackInterpreter.Result behaviorResult = null;
         BedrockResourceDefinitionInterpreter.Result resourceResult = null;
+        BedrockScriptModuleInterpreter.Result scriptResult = null;
         if (behavior) {
             behaviorResult = new BedrockBehaviorPackInterpreter().interpret(mount);
             diagnostics.addAll(prefix("behavior: ", behaviorResult.getDiagnostics()));
@@ -132,8 +133,12 @@ public final class BedrockAddonProcessor {
             resourceResult = new BedrockResourceDefinitionInterpreter().interpret(mount);
             diagnostics.addAll(prefix("resource: ", resourceResult.getDiagnostics()));
         }
+        if (moduleTypes.contains("script")) {
+            scriptResult = new BedrockScriptModuleInterpreter().interpret(mount, manifest);
+            diagnostics.addAll(prefix("script: ", scriptResult.getDiagnostics()));
+        }
         return new PackResult(source, name, description, uuid, version, moduleTypes,
-                dependencies, behaviorResult, resourceResult, diagnostics);
+                dependencies, behaviorResult, resourceResult, scriptResult, diagnostics);
     }
 
     private static JsonObject readManifest(BedrockPackMount mount) throws IOException {
@@ -326,16 +331,18 @@ public final class BedrockAddonProcessor {
         private final List<DependencyInfo> dependencies;
         private final BedrockBehaviorPackInterpreter.Result behavior;
         private final BedrockResourceDefinitionInterpreter.Result resources;
+        private final BedrockScriptModuleInterpreter.Result scripts;
         private final List<String> diagnostics;
         private PackResult(String source, String name, String description, UUID uuid,
                 List<Integer> version, Set<String> moduleTypes, List<DependencyInfo> dependencies,
                 BedrockBehaviorPackInterpreter.Result behavior,
-                BedrockResourceDefinitionInterpreter.Result resources, List<String> diagnostics) {
+                BedrockResourceDefinitionInterpreter.Result resources,
+                BedrockScriptModuleInterpreter.Result scripts, List<String> diagnostics) {
             this.source = source; this.name = name; this.description = description; this.uuid = uuid;
             this.version = Collections.unmodifiableList(new ArrayList<Integer>(version));
             this.moduleTypes = Collections.unmodifiableSet(new LinkedHashSet<String>(moduleTypes));
             this.dependencies = Collections.unmodifiableList(new ArrayList<DependencyInfo>(dependencies));
-            this.behavior = behavior; this.resources = resources;
+            this.behavior = behavior; this.resources = resources; this.scripts = scripts;
             this.diagnostics = Collections.unmodifiableList(new ArrayList<String>(diagnostics));
         }
         public String getSource() { return source; }
@@ -349,6 +356,8 @@ public final class BedrockAddonProcessor {
         public boolean hasResourceContent() { return resources != null; }
         public BedrockBehaviorPackInterpreter.Result getBehavior() { return behavior; }
         public BedrockResourceDefinitionInterpreter.Result getResources() { return resources; }
+        public boolean hasScriptContent() { return scripts != null && !scripts.getModules().isEmpty(); }
+        public BedrockScriptModuleInterpreter.Result getScripts() { return scripts; }
         public List<String> getDiagnostics() { return diagnostics; }
     }
 
