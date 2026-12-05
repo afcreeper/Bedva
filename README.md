@@ -45,7 +45,7 @@ The architecture deliberately has no `MJLauncherSupport` or `PojavLauncherSuppor
 A minimal `bedva-loader` bootstrap module provides a Java 8-compatible entry point for the Minecraft 1.16.5 launch smoke test. It creates the `addons/` and `bedva/logs/` directories, writes a bootstrap log, and delegates to the vanilla Minecraft client entry point. Use `dev.bedva.loader.BedvaBootstrap` as the profile main class. This is only a smoke-test bootstrap: it does not load Bedrock add-ons, add in-game UI, or implement the full BEDVA runtime. The source module can be built with `gradle :bedva-loader:jar`; no compiled JAR or launcher test is claimed by this repository documentation.
 
 This remains an installer foundation, not a complete Forge/Fabric-style installer application. A release still needs the complete vanilla library/native/asset download pipeline, a packaged front end, a working BEDVA runtime, and end-to-end testing in each target launcher.
- 
+
 ## Full version installation planning
 
 `MinecraftInstallationPlan` now reads the selected version's official metadata and describes the client JAR, library artifact candidates, native classifier candidates, asset-index file, and client logging configuration. It validates HTTPS distribution URLs, SHA-1 values, file sizes, and relative artifact paths before exposing an immutable plan. `MinecraftVersionService.fetchInstallationPlan(...)` obtains the metadata directly from the official version entry.
@@ -79,7 +79,6 @@ BEDVA Core includes `BedrockResourcePackScanner`. Create it with the resource-pa
 
 The scanner reads the manifest header (name, description, UUID, and three-part version) and returns immutable `ResourcePackInfo` entries. `.mcaddon` containers can be inspected separately with `BedrockAddonArchive`, which indexes the embedded packs and their manifest module/dependency metadata. It does not extract archives, modify pack files, or translate assets. Malformed packs are skipped; inspect `getScanErrors()` for diagnostics. Manifest reads are limited to 1 MiB.
 
-
 ## Add-on import foundation
 
 The core now includes `AddonImportService` for the planned main-menu **Add Add-ons** action. It also includes `BedrockAddonArchive`, which indexes embedded `.mcpack` files in a `.mcaddon` container and reads their manifests, module types, UUIDs, versions, and dependency declarations without extracting or modifying the archive. A Minecraft-version UI adapter can use the service's supported extension list to configure its file picker so it offers only `.mcpack` and `.mcaddon` files, then pass the selected file to `importFile(...)`. The service copies the original package into BEDVA's active add-ons directory without unpacking or modifying it, and refuses unsupported extensions or overwriting an existing file.
@@ -94,11 +93,14 @@ The desktop module also includes `SwingAddonFilePicker`, a Swing file chooser th
 
 ## Bedrock JavaScript Script API foundation
 
-`BedrockScriptModuleInterpreter` now inspects behavior-pack manifests for `script` modules. It validates each declared entry path, reads bounded JavaScript entry-point source, records discovered `.js`/`.mjs` files, and captures `module_name` dependencies such as `@minecraft/server`. `BedrockAddonProcessor` exposes the result through `PackResult.getScripts()`.
+`BedrockScriptModuleInterpreter` inspects behavior-pack manifests for `script` modules. It validates each declared entry path, reads bounded JavaScript entry-point source, records discovered `.js`/`.mjs` files, and captures `module_name` dependencies such as `@minecraft/server`. `BedrockAddonProcessor` exposes the result through `PackResult.getScripts()`.
 
-`BedrockScriptApi` lists known Bedrock API modules and their current compatibility status. All modules are marked **PLANNED**: this is an API roadmap, not a claim that scripts can already execute.
+`BedrockJavaScriptRuntime` now embeds GraalJS Community Edition through the Polyglot API. It can execute an individual JavaScript source string in a fresh context and return the final expression value or a diagnostic. Each context denies Java host access and class lookup, filesystem/network IO, thread creation, native access, environment access, and polyglot access. Source size and statement-count limits are applied before/during execution.
 
-**Important limitation:** BEDVA does not yet execute JavaScript, resolve ECMAScript imports, provide the `@minecraft/server` module, schedule game-thread callbacks, or connect script calls to Minecraft gameplay. The next runtime stage needs a sandboxed JavaScript engine plus a version-adapter bridge for world/entity/player operations. JavaScript and Java are separate languages; Java can host a JavaScript engine, but JavaScript is not a Java dialect.
+This is the first JavaScript execution engine stage, not full Bedrock script support. The runtime does not yet resolve ES module imports, implement `@minecraft/server` or other Bedrock modules, expose a game bridge, schedule callbacks on the Minecraft game thread, or connect script calls to world/entity/player operations. Scripts that import Bedrock modules therefore cannot run successfully yet. The statement limit helps stop runaway loops, but it is not a complete memory or wall-clock sandbox; production execution still needs broader resource controls and runtime testing. Every script gets a fresh context in this foundation, so persistent globals and event lifecycles are not implemented.
+
+`BedrockScriptApi` lists known Bedrock API modules and their current compatibility status. All modules remain **PLANNED**: the catalogue is a roadmap, not a claim that those APIs are implemented.
+
 ## Connected add-on processing pipeline
 
 `BedrockAddonProcessor` connects the package and interpreter foundations into one structural processing entry point. Call `process(Path)` with an unpacked pack directory, a standalone `.mcpack`, or a `.mcaddon` containing embedded `.mcpack` files. `BedrockAddonManager` implements the public `AddonManager` discovery API for `.mcpack` and `.mcaddon` files in the add-ons folder. `importAndProcess(...)` connects `AddonImportService` directly to processing, while `processDirectory(...)` scans and processes all recognized packages in that folder.
@@ -130,7 +132,7 @@ for (BedrockAddonProcessor.DependencyStatus dependency : result.getDependencies(
 }
 ```
 
-This joins importable package formats to the existing JSON interpreters; it is not yet a live game runtime. Bedrock Script API code is not executed, dependency resolution does not download missing packs, and parsed definitions are not yet applied to Minecraft entities, blocks, items, models, textures, or sounds. The current `.mcaddon` archive index supports embedded `.mcpack` entries; other composite entries such as `.mcworld` are not processed by this pipeline.
+This joins importable package formats to the existing JSON interpreters; it is not yet a live game runtime. Bedrock Script API code is not executed by the package processor, dependency resolution does not download missing packs, and parsed definitions are not yet applied to Minecraft entities, blocks, items, models, textures, or sounds. The current `.mcaddon` archive index supports embedded `.mcpack` entries; other composite entries such as `.mcworld` are not processed by this pipeline.
 
 ## Native Bedrock behavior-pack interpreter
 
@@ -191,7 +193,6 @@ try (BedrockPackMount pack = BedrockPackMount.open(packPath)) {
 
 The entity, geometry, and render-controller interpreters validate their supported structures, apply bounded input limits, and report malformed definitions through diagnostics. `BedrockAnimationInterpreter` indexes animation definitions into typed records containing animation timing/loop metadata and per-bone position, rotation, and scale channels. `BedrockAnimationControllerInterpreter` indexes controller identifiers, initial states, state animation references, transition targets and Molang conditions, plus on-entry/on-exit expressions. `BedrockLanguageInterpreter` reads the locale list from `texts/languages.json` and key/value translations from `texts/*.lang`, exposing immutable locale maps and lookup methods. Keyframe values are preserved as JSON because they may contain Molang expressions or time-keyed data. The new `MolangExpressionInterpreter` compiles and evaluates a bounded expression subset: numeric literals, variables, arithmetic, comparisons, logical operators, ternary expressions, and selected `math.*` functions. Game adapters provide context variables (for example, `query.*`) and may register additional functions. Unknown variables currently evaluate to zero; unsupported syntax and functions produce explicit errors. This is not full Bedrock Molang compatibility, and it does not execute entity components or events. Material aliases are not resolved against a live render context, and Minecraft models are not yet selected or drawn. These systems still need game-version adapters. Animation-controller state machines are not yet advanced at runtime; transition conditions and state expressions are preserved but not evaluated by the controller interpreter. Animation timelines are not yet sampled, blended, or rendered. Other definition families are still retained as parsed JSON for their own specialized interpreters. Bedrock Script API execution is a separate runtime layer.
 
-
 ### Molang expression evaluation
 
 ```java
@@ -208,7 +209,6 @@ double visible = molang.evaluate(
 Expressions can be compiled once with `compile(...)` and evaluated repeatedly with different contexts. The interpreter enforces source, token, parser-depth, and evaluation-step limits. It does not yet implement Molang assignments, loops, statement blocks, query-specific game data, or the full built-in function catalogue.
 
 These are foundations, not a completed runtime integration. The loader still needs to wire native pack mounts into the BEDVA launch process, interpret Bedrock resource and behavior definitions, execute supported Bedrock scripts, and connect those systems to each supported Minecraft Java version.
-
 
 ### Android document-tree storage bridge
 
