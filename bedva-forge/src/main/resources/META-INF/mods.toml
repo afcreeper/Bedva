@@ -5,7 +5,7 @@ license="BEDVA Proprietary License"
 [[mods]]
 modId="bedva"
 version="${version}"
-displayName="BEDVA"
+displayName="Bedva"
 description='''
 Bedrock content. Java worlds.
 A compatibility platform for selected Bedrock add-on content in Minecraft Java Edition.

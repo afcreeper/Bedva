@@ -5,7 +5,7 @@ pluginManagement {
     }
 }
 
-rootProject.name = "BEDVA"
+rootProject.name = "Bedva"
 
 include("bedva-api")
 include("bedva-core")
